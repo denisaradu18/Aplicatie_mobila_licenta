@@ -17,6 +17,8 @@
     <color name="textSecondary">#757575</color>
     <color name="background">#F5F5F5</color>
     <color name="red">#F44336</color>
+    <color name="unread_notification">#FFF3E0</color> <!-- o nuanță de portocaliu deschis -->
+    <color name="colorAccent">#FF4081</color> <!-- sau orice altă culoare vrei -->
 
 
 </resources>

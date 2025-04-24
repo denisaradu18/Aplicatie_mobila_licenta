@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.aplicatielicenta.R;
@@ -65,9 +66,7 @@ public class ProductDetailActivity extends AppCompatActivity {
         // Initialize UI
         imageSlider = findViewById(R.id.imageSlider);
         tabLayout = findViewById(R.id.tabLayout);
-        backIcon = findViewById(R.id.back_icon);
         favoriteIcon = findViewById(R.id.favorite_icon);
-        reportIcon = findViewById(R.id.report_icon);
         productTitle = findViewById(R.id.product_title);
         productDescription = findViewById(R.id.product_description);
         pickupTimes = findViewById(R.id.pickup_times);
@@ -76,6 +75,12 @@ public class ProductDetailActivity extends AppCompatActivity {
         addedDate = findViewById(R.id.added_date);
         requestButton = findViewById(R.id.request_button);
         progressBar = findViewById(R.id.progressBar);
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        reportIcon = toolbar.findViewById(R.id.report_icon);
+        setSupportActionBar(toolbar);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        toolbar.setNavigationOnClickListener(v -> finish());
 
         showLoading(true);
         Intent intent = getIntent();
@@ -89,8 +94,31 @@ public class ProductDetailActivity extends AppCompatActivity {
             finish();
         }
 
-        backIcon.setOnClickListener(v -> finish());
-        favoriteIcon.setOnClickListener(v -> Toast.makeText(this, "Added to favorites", Toast.LENGTH_SHORT).show());
+        favoriteIcon.setOnClickListener(v -> {
+            Toast.makeText(this, "Product added to favorites", Toast.LENGTH_SHORT).show();
+
+            // Send a silent notification to the product owner
+            if (!currentUserId.equals(productOwnerId)) {
+                Map<String, Object> notification = new HashMap<>();
+                notification.put("title", "Your product was favorited");
+                notification.put("message", "Someone added your product \"" + productTitle.getText().toString() + "\" to their favorites.");
+                notification.put("timestamp", System.currentTimeMillis());
+                notification.put("type", "favorite");
+                notification.put("productId", productId);
+                notification.put("fromUserId", currentUserId);
+                notification.put("read", false);
+
+                db.collection("users")
+                        .document(productOwnerId)
+                        .collection("notifications")
+                        .add(notification)
+                        .addOnSuccessListener(documentReference ->
+                                Log.d(TAG, "📌 Favorite notification sent to product owner."))
+                        .addOnFailureListener(e ->
+                                Log.e(TAG, "❌ Failed to send favorite notification", e));
+            }
+        });
+
         reportIcon.setOnClickListener(v -> showReportDialog());
         requestButton.setOnClickListener(v -> sendRequest());
     }
@@ -122,6 +150,11 @@ public class ProductDetailActivity extends AppCompatActivity {
         if (productOwnerId == null || productOwnerId.isEmpty()) {
             Toast.makeText(this, "Error: Product owner unknown.", Toast.LENGTH_SHORT).show();
             return;
+        }
+
+        String title = document.getString("title");
+        if (title != null) {
+            getSupportActionBar().setTitle(title);
         }
 
         productTitle.setText(document.getString("title"));
@@ -172,6 +205,12 @@ public class ProductDetailActivity extends AppCompatActivity {
         new TabLayoutMediator(tabLayout, imageSlider, (tab, position) -> {}).attach();
 
         showLoading(false);
+        if (currentUserId.equals(productOwnerId)) {
+            favoriteIcon.setVisibility(View.GONE); // Sau dezactivează click-ul
+        } else {
+            favoriteIcon.setVisibility(View.VISIBLE);
+        }
+
     }
 
 
@@ -223,37 +262,45 @@ public class ProductDetailActivity extends AppCompatActivity {
                                 .addOnSuccessListener(aVoid -> Log.d(TAG, "✅ Produsul a fost marcat ca indisponibil"))
                                 .addOnFailureListener(e -> Log.e(TAG, "❌ Eroare la actualizarea isAvailable", e));
 
-                        Map<String, Object> notification = new HashMap<>();
-                        notification.put("title", "New request received");
-                        notification.put("message", message);
-                        notification.put("pickupTime", pickupTimes);
-                        notification.put("timestamp", System.currentTimeMillis());
-                        notification.put("type", "request");
-                        notification.put("fromUserId", currentUserId);
-                        notification.put("toUserId", productOwnerId); // Add the missing toUserId field
-                        notification.put("transactionId", transactionId);
+                        db.collection("users").document(currentUserId)
+                                .get()
+                                .addOnSuccessListener(userDoc -> {
+                                    String buyerName = userDoc.getString("name");
+                                    if (buyerName == null) buyerName = "A user";
 
-                        // Add log to verify notification data
-                        Log.d(TAG, "📩 Creating notification: " + notification.toString());
+                                    String fullMessage = buyerName + " has requested your product \"" + productTitle.getText().toString() + "\".\n"
+                                            + "Pickup time: " + pickupTimes + "\n"
+                                            + (message.isEmpty() ? "" : "Message: " + message);
 
-                        db.collection("users")
-                                .document(productOwnerId)
-                                .collection("notifications")
-                                .add(notification)
-                                .addOnSuccessListener(docRef -> {
-                                    Log.d(TAG, "📩 Notification saved successfully with ID: " + docRef.getId());
-                                    Toast.makeText(ProductDetailActivity.this, "Request sent!", Toast.LENGTH_SHORT).show();
-                                    dialog.dismiss();
-                                })
-                                .addOnFailureListener(e -> {
-                                    Log.e(TAG, "❌ Failed to save notification", e);
-                                    Toast.makeText(ProductDetailActivity.this, "Request sent but failed to notify seller", Toast.LENGTH_SHORT).show();
-                                    dialog.dismiss();
+                                    Map<String, Object> notification = new HashMap<>();
+                                    notification.put("title", "New request received");
+                                    notification.put("message", fullMessage);
+                                    notification.put("pickupTime", pickupTimes);
+                                    notification.put("timestamp", System.currentTimeMillis());
+                                    notification.put("type", "request");
+                                    notification.put("fromUserId", currentUserId);
+                                    notification.put("toUserId", productOwnerId);
+                                    notification.put("transactionId", transactionId);
+                                    notification.put("read", false);
+
+                                    db.collection("users")
+                                            .document(productOwnerId)
+                                            .collection("notifications")
+                                            .add(notification)
+                                            .addOnSuccessListener(docRef -> {
+                                                Log.d(TAG, "📩 Request notification with details sent.");
+                                                Toast.makeText(ProductDetailActivity.this, "Request sent!", Toast.LENGTH_SHORT).show();
+                                                dialog.dismiss();
+                                            })
+                                            .addOnFailureListener(e -> {
+                                                Log.e(TAG, "❌ Failed to save detailed request notification", e);
+                                                Toast.makeText(ProductDetailActivity.this, "Request sent but failed to notify seller", Toast.LENGTH_SHORT).show();
+                                                dialog.dismiss();
+                                            });
                                 });
-                    })
-                    .addOnFailureListener(e -> {
-                        Log.e(TAG, "❌ Failed to create transaction", e);
-                        Toast.makeText(ProductDetailActivity.this, "Failed to send request", Toast.LENGTH_SHORT).show();
+
+
+
                     });
         });
     }

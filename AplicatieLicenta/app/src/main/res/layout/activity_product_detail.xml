@@ -10,36 +10,27 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <RelativeLayout
+        <!-- 🔝 Toolbar în loc de bara manuală -->
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="?attr/actionBarSize"
             android:background="@color/green"
-            android:padding="10dp">
-
-            <!-- Adaugă acest ProgressBar undeva la începutul layout-ului -->
-            <ProgressBar
-                android:id="@+id/progressBar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="visible" />
-
-            <ImageView
-                android:id="@+id/back_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_arrow_back"
-                android:tint="@color/white"
-                tools:ignore="UseAppTint" />
+            android:titleTextColor="@android:color/white"
+            android:elevation="4dp"
+            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar">
 
             <ImageView
                 android:id="@+id/report_icon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:layout_alignParentEnd="true"
-                android:src="@drawable/baseline_do_not_disturb_24" />
-        </RelativeLayout>
+                android:layout_gravity="end"
+                android:layout_marginEnd="16dp"
+                android:src="@drawable/baseline_do_not_disturb_24"
+                android:contentDescription="Report"/>
+        </androidx.appcompat.widget.Toolbar>
 
+        <!-- 🖼️ Imagini produs -->
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/imageSlider"
             android:layout_width="match_parent"
@@ -52,16 +43,17 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"/>
 
-        <!-- Favorite Icon -->
+        <!-- ⭐ Favorite Icon -->
         <ImageView
             android:id="@+id/favorite_icon"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_star_border"
             android:layout_gravity="end"
-            android:layout_marginEnd="16dp"/>
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="8dp"/>
 
-        <!-- Product Info -->
+        <!-- 📝 Informații produs -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -84,6 +76,7 @@
                 android:textSize="12sp"
                 android:textColor="@android:color/darker_gray"/>
 
+            <!-- Poți păstra sau scoate acest titlu -->
             <TextView
                 android:id="@+id/product_title"
                 android:layout_width="wrap_content"
@@ -126,10 +119,9 @@
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
                 android:textColor="@android:color/darker_gray"/>
-
         </LinearLayout>
 
-        <!-- Request Button -->
+        <!-- 📦 Buton de cerere -->
         <Button
             android:id="@+id/request_button"
             android:layout_width="match_parent"
@@ -139,5 +131,13 @@
             android:textColor="@android:color/white"
             android:textSize="18sp"
             android:layout_margin="16dp"/>
+
+        <!-- 🔄 Loading -->
+        <ProgressBar
+            android:id="@+id/progressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone"/>
     </LinearLayout>
 </ScrollView>

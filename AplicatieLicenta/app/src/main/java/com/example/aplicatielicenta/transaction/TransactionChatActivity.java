@@ -195,7 +195,7 @@ public class TransactionChatActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
-                        otherUserName = documentSnapshot.getString("name");
+                        otherUserName = documentSnapshot.getString("username");
                         otherUserNameTextView.setText(otherUserName);
                     }
                 });
@@ -345,7 +345,11 @@ public class TransactionChatActivity extends AppCompatActivity {
                                 Toast.makeText(this, "Transaction completed!", Toast.LENGTH_SHORT).show();
                                 completeTransactionButton.setVisibility(View.GONE);
 
-                                // Send notification to buyer
+                                // Create feedback notifications for both users
+                                createFeedbackNotification(transaction.getBuyerId(), "buyer");
+                                createFeedbackNotification(transaction.getSellerId(), "seller");
+
+                                // Send notification to buyer about completed transaction
                                 Map<String, Object> notification = new HashMap<>();
                                 notification.put("title", "Transaction Completed");
                                 notification.put("message", "The seller has marked your transaction as completed");
@@ -358,8 +362,6 @@ public class TransactionChatActivity extends AppCompatActivity {
                                         .document(transaction.getBuyerId())
                                         .collection("notifications")
                                         .add(notification);
-
-                                // You can add code here to update UI to reflect completed state
                             })
                             .addOnFailureListener(e -> {
                                 Toast.makeText(this, "Error completing transaction", Toast.LENGTH_SHORT).show();
@@ -369,6 +371,121 @@ public class TransactionChatActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void createFeedbackNotification(String userId, String userRole) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        // Obține ID-ul celuilalt utilizator implicat în tranzacție
+        String otherUserId = "buyer".equals(userRole)
+                ? transaction.getSellerId()
+                : transaction.getBuyerId();
+
+        Log.d("TransactionChatActivity", "Creating feedback for userId: " + userId +
+                ", other user is: " + otherUserId);
+
+        // Obține numele produsului
+        String productTitle = (product != null && product.getTitle() != null)
+                ? product.getTitle()
+                : "your product";
+
+        // Mai întâi obține numele utilizatorului, apoi creează notificarea
+        db.collection("users").document(otherUserId)
+                .get()
+                .addOnSuccessListener(userDoc -> {
+                    String otherUserName = null;
+                    if (userDoc.exists()) {
+                        otherUserName = userDoc.getString("username");
+                        Log.d("TransactionChatActivity", "Retrieved other user name: " + otherUserName);
+                    } else {
+                        Log.w("TransactionChatActivity", "Other user document doesn't exist");
+                    }
+
+                    // Creează notificarea doar după ce ai încercat să obții numele utilizatorului
+                    createAndSaveNotification(userId, userRole, otherUserId, productTitle, otherUserName);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TransactionChatActivity", "Error getting other user details", e);
+                    // Creează notificarea fără numele utilizatorului în caz de eroare
+                    createAndSaveNotification(userId, userRole, otherUserId, productTitle, null);
+                });
+    }
+
+    private void createAndSaveNotification(String userId, String userRole, String otherUserId,
+                                           String productTitle, String otherUserName) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        // Construiește structura de notificare
+        Map<String, Object> feedbackNotification = new HashMap<>();
+        feedbackNotification.put("title", "Please leave feedback");
+        feedbackNotification.put("timestamp", System.currentTimeMillis());
+        feedbackNotification.put("type", "feedback_request");
+        feedbackNotification.put("transactionId", transaction.getTransactionId());
+        feedbackNotification.put("productId", transaction.getProductId());
+        feedbackNotification.put("userRole", userRole);
+        feedbackNotification.put("otherUserId", otherUserId);
+        feedbackNotification.put("read", false);
+        feedbackNotification.put("feedbackProvided", false);
+
+        // Adaugă numele utilizatorului ca câmp separat, chiar dacă este null
+        // pentru depanare ulterioară
+        feedbackNotification.put("otherUserName", otherUserName);
+
+        // Construiește mesajul în funcție de existența numelui utilizatorului
+        String message;
+        if (otherUserName != null && !otherUserName.isEmpty()) {
+            message = "Leave feedback for your transaction with " + otherUserName +
+                    " on \"" + productTitle + "\"";
+            Log.d("TransactionChatActivity", "Creating message with user name: " + message);
+        } else {
+            message = "Leave feedback for your transaction on \"" + productTitle + "\"";
+            Log.d("TransactionChatActivity", "Creating message without user name: " + message);
+        }
+        feedbackNotification.put("message", message);
+
+        // Salvează notificarea în Firestore
+        db.collection("users")
+                .document(userId)
+                .collection("notifications")
+                .add(feedbackNotification)
+                .addOnSuccessListener(documentReference -> {
+                    Log.d("TransactionChatActivity", "Feedback notification saved successfully");
+
+                    // Cod pentru notificare push dacă dorești
+                    sendPushNotificationIfPossible(userId, feedbackNotification);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TransactionChatActivity", "Failed to save feedback notification", e);
+                });
+    }
+
+    private void sendPushNotificationIfPossible(String userId, Map<String, Object> notification) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        db.collection("users").document(userId)
+                .get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists() && doc.contains("fcmToken")) {
+                        String token = doc.getString("fcmToken");
+                        if (token != null && !token.isEmpty()) {
+                            Map<String, Object> pushNotification = new HashMap<>();
+                            pushNotification.put("token", token);
+                            pushNotification.put("title", "Please leave feedback");
+                            pushNotification.put("message", notification.get("message"));
+                            pushNotification.put("type", "feedback_request");
+                            pushNotification.put("transactionId", notification.get("transactionId"));
+                            pushNotification.put("timestamp", System.currentTimeMillis());
+                            pushNotification.put("processed", false);
+
+                            db.collection("notifications").add(pushNotification)
+                                    .addOnSuccessListener(ref -> {
+                                        Log.d("TransactionChatActivity", "Push notification created");
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        Log.e("TransactionChatActivity", "Failed to create push notification", e);
+                                    });
+                        }
+                    }
+                });
+    }
     private void sendFCMNotification(String receiverToken, String messageText) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
