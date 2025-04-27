@@ -5,6 +5,8 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -12,12 +14,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.models.MessageModel;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder> {
-    private Context context;
+    private final Context context;
     private List<MessageModel> messageList;
-    private String currentUserId;
+    private final String currentUserId;
 
     public ChatAdapter(Context context, List<MessageModel> messageList, String currentUserId) {
         this.context = context;
@@ -47,9 +52,26 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder
         }
 
         holder.messageText.setText(message.getMessage());
+
+        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
+        String time = sdf.format(new Date(message.getTimestamp()));
+        if (holder.messageTime != null) {
+            holder.messageTime.setText(time);
+        }
+
+        if (holder.messageStatus != null && getItemViewType(position) == 1) {
+            if (message.isRead()) {
+                holder.messageStatus.setText("Seen");
+            } else if (message.isDelivered()) {
+                holder.messageStatus.setText("Delivered");
+            } else {
+                holder.messageStatus.setText("Sent");
+            }
+        }
+
+        Animation animation = AnimationUtils.loadAnimation(holder.itemView.getContext(), R.anim.fade_in);
+        holder.itemView.startAnimation(animation);
     }
-
-
 
     @Override
     public int getItemViewType(int position) {
@@ -58,17 +80,24 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder
 
     @Override
     public int getItemCount() {
-        return messageList.size();
+        return messageList != null ? messageList.size() : 0;
+    }
+
+    public void updateMessages(List<MessageModel> newMessages) {
+        this.messageList = newMessages;
+        notifyDataSetChanged();
     }
 
     public static class ChatViewHolder extends RecyclerView.ViewHolder {
         TextView messageText;
+        TextView messageTime;
+        TextView messageStatus;
 
         public ChatViewHolder(@NonNull View itemView) {
             super(itemView);
             messageText = itemView.findViewById(R.id.messageText);
+            messageTime = itemView.findViewById(R.id.messageTime);
+            messageStatus = itemView.findViewById(R.id.messageStatus);
         }
     }
-
-
 }

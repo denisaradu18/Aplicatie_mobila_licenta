@@ -6,6 +6,7 @@ public class MessageModel {
     private String message;
     private long timestamp;
     private boolean read;
+    private boolean delivered;
 
     public MessageModel() {}
 
@@ -56,4 +57,13 @@ public class MessageModel {
     public void setTimestamp(long timestamp) {
         this.timestamp = timestamp;
     }
+
+    public boolean isDelivered() {
+        return delivered;
+    }
+
+    public void setDelivered(boolean delivered) {
+        this.delivered = delivered;
+    }
+
 }
