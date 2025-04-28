@@ -56,10 +56,11 @@ public class ImageSliderAdapter extends RecyclerView.Adapter<ImageSliderAdapter.
                 .diskCacheStrategy(DiskCacheStrategy.ALL);
 
         try {
-            Glide.with(context)
+            Glide.with(holder.itemView.getContext())
                     .load(imageUrl)
                     .apply(requestOptions)
                     .into(holder.imageView);
+
         } catch (Exception e) {
             Log.e(TAG, "Error loading image: " + e.getMessage(), e);
             holder.imageView.setImageResource(R.drawable.error_image);

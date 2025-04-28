@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_margin="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="2dp">
+    app:cardCornerRadius="12dp"
+    app:cardElevation="4dp"
+    app:cardBackgroundColor="@color/white">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="12dp">
 
+        <!-- Imagine produs -->
         <ImageView
             android:id="@+id/productImageView"
             android:layout_width="64dp"
@@ -20,8 +23,10 @@
             android:scaleType="centerCrop"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
+            android:contentDescription="Product Image"
             tools:src="@tools:sample/avatars" />
 
+        <!-- Nume produs -->
         <TextView
             android:id="@+id/productNameTextView"
             android:layout_width="0dp"
@@ -30,13 +35,26 @@
             android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
+            android:textColor="@android:color/black"
             android:textSize="16sp"
             android:textStyle="bold"
-            app:layout_constraintStart_toEndOf="@+id/productImageView"
-            app:layout_constraintEnd_toStartOf="@+id/timestampTextView"
+            app:layout_constraintStart_toEndOf="@id/productImageView"
             app:layout_constraintTop_toTopOf="parent"
-            tools:text="Nume Produs" />
+            app:layout_constraintEnd_toStartOf="@+id/timestampTextView"
+            tools:text="Nume produs" />
 
+        <!-- Timestamp -->
+        <TextView
+            android:id="@+id/timestampTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="@android:color/darker_gray"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            tools:text="28 Apr, 14:30" />
+
+        <!-- Nume utilizator -->
         <TextView
             android:id="@+id/userNameTextView"
             android:layout_width="0dp"
@@ -44,27 +62,31 @@
             android:layout_marginStart="12dp"
             android:layout_marginTop="4dp"
             android:layout_marginEnd="8dp"
+            android:textColor="@android:color/black"
             android:textSize="14sp"
-            app:layout_constraintStart_toEndOf="@+id/productImageView"
+            app:layout_constraintStart_toEndOf="@id/productImageView"
+            app:layout_constraintTop_toBottomOf="@id/productNameTextView"
             app:layout_constraintEnd_toStartOf="@+id/roleTextView"
-            app:layout_constraintTop_toBottomOf="@+id/productNameTextView"
-            tools:text="Nume Utilizator" />
+            tools:text="Nume utilizator" />
 
+        <!-- Rol (cumpărător/vânzător) -->
         <TextView
             android:id="@+id/roleTextView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="#E8E8E8"
-            android:paddingStart="6dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="2dp"
-            android:textSize="12sp"
-            app:layout_constraintTop_toTopOf="@id/userNameTextView"
-            app:layout_constraintBottom_toBottomOf="@id/userNameTextView"
-            app:layout_constraintEnd_toEndOf="parent"
-            tools:text="Vânzător" />
+            android:background="@drawable/role_background"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:text="Vânzător"
+        android:textColor="@android:color/black"
+        android:textSize="12sp"
+        app:layout_constraintTop_toTopOf="@id/userNameTextView"
+        app:layout_constraintBottom_toBottomOf="@id/userNameTextView"
+        app:layout_constraintEnd_toEndOf="parent" />
 
+        <!-- Ultimul mesaj -->
         <TextView
             android:id="@+id/lastMessageTextView"
             android:layout_width="0dp"
@@ -73,22 +95,14 @@
             android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="1"
+            android:textColor="@android:color/black"
             android:textSize="14sp"
             app:layout_constraintTop_toBottomOf="@+id/userNameTextView"
-            app:layout_constraintStart_toEndOf="@+id/productImageView"
-            app:layout_constraintEnd_toEndOf="parent"
-            tools:text="Acesta este ultimul mesaj din conversație..." />
+            app:layout_constraintStart_toEndOf="@id/productImageView"
+            app:layout_constraintEnd_toStartOf="@+id/unreadBadge"
+            tools:text="Ultimul mesaj trimis aici..." />
 
-        <TextView
-            android:id="@+id/timestampTextView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="#757575"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            tools:text="28 Mar, 18:45" />
-
+        <!-- Badge pentru mesaje necitite -->
         <TextView
             android:id="@+id/unreadBadge"
             android:layout_width="20dp"
@@ -97,11 +111,12 @@
             android:layout_marginEnd="4dp"
             android:background="@drawable/unread_badge_bg"
             android:gravity="center"
+            android:text="2"
             android:textColor="@android:color/white"
             android:textSize="12sp"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            tools:text="2" />
+            app:layout_constraintBottom_toBottomOf="parent" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.cardview.widget.CardView>

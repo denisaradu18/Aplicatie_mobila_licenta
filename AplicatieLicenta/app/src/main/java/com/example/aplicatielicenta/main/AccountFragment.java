@@ -9,8 +9,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import com.example.aplicatielicenta.R;
+import com.example.aplicatielicenta.auth.LoginActivity;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class AccountFragment extends Fragment {
 
@@ -29,6 +35,42 @@ public class AccountFragment extends Fragment {
         if (toolbar != null) {
             toolbar.setTitle("Account");
         }
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        FirebaseUser user = auth.getCurrentUser();
+
+        ImageView profileImage = view.findViewById(R.id.profileImage);
+        TextView usernameTextView = view.findViewById(R.id.usernameTextView);
+        Button btnLogout = view.findViewById(R.id.btn_logout);
+
+        if (user != null) {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+            db.collection("users")
+                    .document(user.getUid())
+                    .get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            String username = documentSnapshot.getString("username");
+                            if (username != null && !username.isEmpty()) {
+                                usernameTextView.setText(username);
+                            } else {
+                                usernameTextView.setText(user.getEmail()); // fallback pe email dacă username nu există în Firestore
+                            }
+                        } else {
+                            usernameTextView.setText(user.getEmail()); // fallback dacă documentul nu există
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        usernameTextView.setText(user.getEmail()); // fallback dacă apare eroare
+                    });
+        }
+
+
+        btnLogout.setOnClickListener(v -> {
+            auth.signOut();
+            startActivity(new Intent(getActivity(), LoginActivity.class));
+            requireActivity().finish();
+        });
 
         return view;
     }
@@ -42,8 +84,7 @@ public class AccountFragment extends Fragment {
         btnFavorites = view.findViewById(R.id.btn_favorites);
 
         btnMyListings.setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), MyListingsActivity.class);
-            startActivity(intent);
+            startActivity(new Intent(requireActivity(), MyListingsActivity.class));
         });
 
         btnFavorites.setOnClickListener(v -> {

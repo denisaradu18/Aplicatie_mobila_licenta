@@ -41,13 +41,17 @@ public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ViewHolder> 
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Uri imageUri = imageList.get(position);
 
-        Glide.with(context).load(imageUri).into(holder.imageView);
+        Glide.with(context)
+                .load(imageUri)
+                .into(holder.imageView);
+
 
         holder.btnDelete.setOnClickListener(v -> {
-            if (deleteListener != null) {
-                deleteListener.onImageDelete(position);
+            if (deleteListener != null && holder.getAdapterPosition() != RecyclerView.NO_POSITION) {
+                deleteListener.onImageDelete(holder.getAdapterPosition());
             }
         });
+
     }
 
     @Override

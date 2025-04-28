@@ -33,7 +33,12 @@ public class CustomInfoWindowAdapter implements GoogleMap.InfoWindowAdapter {
 
         String imageUrl = markerImageMap.get(marker.getId());
         if (imageUrl != null && !imageUrl.isEmpty()) {
-            Glide.with(context).load(imageUrl).into(image);
+            Glide.with(context)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.placeholder_image)
+                    .error(R.drawable.placeholder_image)
+                    .into(image);
+
         } else {
             image.setImageResource(R.drawable.placeholder_image);
         }
@@ -41,13 +46,14 @@ public class CustomInfoWindowAdapter implements GoogleMap.InfoWindowAdapter {
 
     @Override
     public View getInfoWindow(Marker marker) {
-        renderWindowText(marker, window);
-        return window;
+        return null;
     }
 
     @Override
     public View getInfoContents(Marker marker) {
-        return null;
+        renderWindowText(marker, window);
+        return window;
     }
+
 }
 

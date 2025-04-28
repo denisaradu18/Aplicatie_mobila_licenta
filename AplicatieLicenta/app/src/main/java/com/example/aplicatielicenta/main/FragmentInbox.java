@@ -26,7 +26,9 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.*;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FragmentInbox extends Fragment {
 
@@ -35,10 +37,12 @@ public class FragmentInbox extends Fragment {
     private TextView emptyInboxText;
     private TransactionsAdapter adapter;
     private List<TransactionWithDetails> transactionsList;
+    private Set<String> loadedTransactionIds; // Pentru a evita duplicate
 
     private FirebaseFirestore db;
     private FirebaseAuth auth;
     private String currentUserId;
+    private boolean isLoading = false; // Flag pentru a preveni încărcări simultane
 
     public FragmentInbox() {}
 
@@ -68,6 +72,7 @@ public class FragmentInbox extends Fragment {
 
         // Inițializare RecyclerView
         transactionsList = new ArrayList<>();
+        loadedTransactionIds = new HashSet<>();
         adapter = new TransactionsAdapter(requireContext(), transactionsList, transaction -> {
             startActivity(TransactionUtils.openChatIntent(requireContext(), transaction));
         });
@@ -77,7 +82,6 @@ public class FragmentInbox extends Fragment {
 
         emptyInboxText.setVisibility(View.VISIBLE);
         inboxRecyclerView.setVisibility(View.GONE);
-
 
         setupItemTouchHelper();
 
@@ -114,6 +118,7 @@ public class FragmentInbox extends Fragment {
                                     .delete()
                                     .addOnSuccessListener(unused -> {
                                         transactionsList.remove(position);
+                                        loadedTransactionIds.remove(transactionId); // Eliminăm din set
                                         adapter.notifyItemRemoved(position);
                                         updateEmptyState();
                                         Log.d(TAG, "✅ Conversație ștearsă");
@@ -133,48 +138,93 @@ public class FragmentInbox extends Fragment {
     }
 
     private void loadInbox() {
+        // Prevenim încărcări multiple simultane
+        if (isLoading) {
+            Log.d(TAG, "O încărcare este deja în curs, ignorăm apelul");
+            return;
+        }
+
+        isLoading = true;
         Log.d(TAG, "Începe încărcarea conversațiilor pentru utilizatorul: " + currentUserId);
+
+        // Resetăm lista și hash set-ul complet
+        transactionsList.clear();
+        loadedTransactionIds.clear();
+        adapter.notifyDataSetChanged();
 
         db.collection("transactions")
                 .whereArrayContains("participants", currentUserId)
-                .addSnapshotListener((querySnapshots, error) -> {
-                    if (error != null) {
-                        Log.e(TAG, "Eroare la încărcare conversații", error);
-                        emptyInboxText.setText("Eroare la încărcarea conversațiilor");
-                        emptyInboxText.setVisibility(View.VISIBLE);
-                        inboxRecyclerView.setVisibility(View.GONE);
+                .get()
+                .addOnSuccessListener(querySnapshots -> {
+                    if (querySnapshots == null || querySnapshots.isEmpty()) {
+                        Log.d(TAG, "Nu s-au găsit tranzacții");
+                        updateEmptyState();
+                        isLoading = false;
                         return;
                     }
 
-                    transactionsList.clear();
+                    Log.d(TAG, "S-au găsit " + querySnapshots.size() + " tranzacții");
+                    List<TransactionModel> tempTransactions = new ArrayList<>();
+                    for (DocumentSnapshot doc : querySnapshots) {
+                        TransactionModel transaction = doc.toObject(TransactionModel.class);
+                        if (transaction != null) {
+                            tempTransactions.add(transaction);
+                        }
+                    }
 
-                    if (querySnapshots != null) {
-                        Log.d(TAG, "Număr de documente primite: " + querySnapshots.size());
+                    if (tempTransactions.isEmpty()) {
+                        updateEmptyState();
+                        isLoading = false;
+                        return;
+                    }
 
-                        if (!querySnapshots.isEmpty()) {
-                            for (DocumentSnapshot doc : querySnapshots) {
-                                TransactionModel transaction = doc.toObject(TransactionModel.class);
-                                if (transaction != null) {
-                                    Log.d(TAG, "Transaction găsită: " + transaction.getTransactionId());
-                                    // elimină temporar filtrarea cu hiddenFor sau status
-                                    boolean isUserBuyer = currentUserId.equals(transaction.getBuyerId());
-                                    loadConversationDetails(transaction, isUserBuyer);
+                    // Folosim un contor pentru a ști când toate detaliile au fost încărcate
+                    final int[] transactionsToLoad = {tempTransactions.size()};
+                    final int[] transactionsLoaded = {0};
+
+                    for (TransactionModel transaction : tempTransactions) {
+                        boolean isUserBuyer = currentUserId.equals(transaction.getBuyerId());
+                        loadConversationDetails(transaction, isUserBuyer, () -> {
+                            transactionsLoaded[0]++;
+
+                            // Când toate sunt încărcate, sortăm și actualizăm UI-ul
+                            if (transactionsLoaded[0] == transactionsToLoad[0]) {
+                                Log.d(TAG, "Toate detaliile tranzacțiilor au fost încărcate");
+
+                                // Sortăm după timestamp
+                                transactionsList.sort((t1, t2) ->
+                                        Long.compare(t2.getLastMessageTimestamp(), t1.getLastMessageTimestamp()));
+
+                                // Actualizăm UI-ul
+                                if (getActivity() != null) {
+                                    getActivity().runOnUiThread(() -> {
+                                        adapter.notifyDataSetChanged();
+                                        updateEmptyState();
+                                        isLoading = false;
+                                    });
                                 } else {
-                                    Log.w(TAG, "Document null de la Firestore: " + doc.getId());
+                                    isLoading = false;
                                 }
                             }
-                        } else {
-                            Log.d(TAG, "Nu există conversații pentru acest utilizator");
-                            updateEmptyState();
-                        }
-                    } else {
-                        Log.w(TAG, "QuerySnapshot este null");
-                        updateEmptyState();
+                        });
                     }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Eroare la încărcarea tranzacțiilor", e);
+                    updateEmptyState();
+                    isLoading = false;
                 });
     }
 
-    private void loadConversationDetails(TransactionModel transaction, boolean isUserBuyer) {
+    // Adăugăm un callback pentru a ști când toate detaliile au fost încărcate
+    private void loadConversationDetails(TransactionModel transaction, boolean isUserBuyer, Runnable onComplete) {
+        // Verificăm dacă tranzacția este deja încărcată
+        if (loadedTransactionIds.contains(transaction.getTransactionId())) {
+            Log.d(TAG, "Tranzacția " + transaction.getTransactionId() + " este deja încărcată, o ignorăm");
+            onComplete.run();
+            return;
+        }
+
         Log.d(TAG, "Încărcare detalii pentru tranzacția: " + transaction.getTransactionId());
 
         // Produs
@@ -238,28 +288,29 @@ public class FragmentInbox extends Fragment {
                                                     lastMessageTime, isUserBuyer, unreadCount > 0, unreadCount
                                             );
 
-                                            transactionsList.add(transactionWithDetails);
-                                            transactionsList.sort((t1, t2) ->
-                                                    Long.compare(t2.getLastMessageTimestamp(), t1.getLastMessageTimestamp()));
-
-                                            // Notifică adaptorul pe UI thread
-                                            if (getActivity() != null) {
-                                                getActivity().runOnUiThread(() -> {
-                                                    adapter.notifyDataSetChanged();
-                                                    updateEmptyState();
-                                                });
+                                            // Adăugăm doar dacă nu este deja în listă (verificare suplimentară)
+                                            if (!loadedTransactionIds.contains(transaction.getTransactionId())) {
+                                                transactionsList.add(transactionWithDetails);
+                                                loadedTransactionIds.add(transaction.getTransactionId());
+                                                Log.d(TAG, "Adăugat tranzacția: " + transaction.getTransactionId());
                                             }
+
+                                            // Notificăm că am terminat de încărcat această tranzacție
+                                            onComplete.run();
                                         })
                                         .addOnFailureListener(e -> {
                                             Log.e(TAG, "Eroare la încărcarea mesajelor", e);
+                                            onComplete.run(); // Trebuie să anunțăm terminarea încărcării chiar și în caz de eroare
                                         });
                             })
                             .addOnFailureListener(e -> {
                                 Log.e(TAG, "Eroare la încărcarea utilizatorului: " + otherUserId, e);
+                                onComplete.run();
                             });
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Eroare la încărcarea produsului: " + transaction.getProductId(), e);
+                    onComplete.run();
                 });
     }
 
@@ -278,11 +329,7 @@ public class FragmentInbox extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        // Reîncarcă datele când fragmentul devine vizibil din nou
-        if (!transactionsList.isEmpty()) {
-            transactionsList.clear();
-            adapter.notifyDataSetChanged();
-            loadInbox();
-        }
+        // Încărcăm din nou mesajele când utilizatorul revine la fragment
+        loadInbox();
     }
 }

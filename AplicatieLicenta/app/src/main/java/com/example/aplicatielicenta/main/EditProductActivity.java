@@ -170,8 +170,26 @@ public class EditProductActivity extends AppCompatActivity implements OnMapReady
             });
         });
 
-        btnSave.setOnClickListener(v -> updateProduct());
+        btnSave.setOnClickListener(v -> {
+            if (validateFields()) {
+                updateProduct();
+            }
+        });
+
     }
+
+    private boolean validateFields() {
+        if (etTitle.getText().toString().trim().isEmpty()) {
+            etTitle.setError("Title is required");
+            return false;
+        }
+        if (etDescription.getText().toString().trim().isEmpty()) {
+            etDescription.setError("Description is required");
+            return false;
+        }
+        return true;
+    }
+
     private void setSpinnerSelection(Spinner spinner, String value) {
         for (int i = 0; i < spinner.getCount(); i++) {
             if (spinner.getItemAtPosition(i).toString().equalsIgnoreCase(value)) {

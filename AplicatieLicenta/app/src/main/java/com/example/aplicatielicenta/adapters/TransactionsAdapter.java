@@ -1,11 +1,15 @@
 package com.example.aplicatielicenta.adapters;
 
+import static com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -98,10 +102,11 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
                     && !transaction.getProduct().getImageUrls().isEmpty()) {
                 Glide.with(context)
                         .load(transaction.getProduct().getImageUrls().get(0))
-                        .centerCrop()
                         .placeholder(R.drawable.placeholder_image)
                         .error(R.drawable.placeholder_image)
+                        .transition(withCrossFade())  // <--- adaugă tranziție de crossfade
                         .into(holder.productImageView);
+
             } else {
                 holder.productImageView.setImageResource(R.drawable.placeholder_image);
             }
@@ -109,10 +114,15 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
 
         if (listener != null) {
             holder.itemView.setOnClickListener(v -> {
-                v.animate().alpha(0f).setDuration(150).withEndAction(() -> {
-                    listener.onTransactionClick(transaction);
-                    v.setAlpha(1f);
-                }).start();
+                v.animate()
+                        .scaleX(0.97f)
+                        .scaleY(0.97f)
+                        .setDuration(100)
+                        .withEndAction(() -> {
+                            listener.onTransactionClick(transaction);
+                            v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+                        }).start();
+
             });
         }
 
@@ -126,12 +136,18 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
                 if (transaction.getUnreadCount() > 0) {
                     holder.unreadBadge.setText(String.valueOf(transaction.getUnreadCount()));
                 }
+
+                // ➡️ Aici adăugăm pulsarea:
+                Animation pulseAnimation = AnimationUtils.loadAnimation(context, R.anim.pulse);
+                holder.unreadBadge.startAnimation(pulseAnimation);
             } else {
                 holder.lastMessageTextView.setTypeface(null, Typeface.NORMAL);
                 holder.timestampTextView.setTypeface(null, Typeface.NORMAL);
+                holder.unreadBadge.clearAnimation();  // important să oprești când nu mai are unread
                 holder.unreadBadge.setVisibility(View.GONE);
             }
         }
+
         holder.itemView.setOnClickListener(v -> {
             String status = transaction.getTransaction().getStatus();
             if ("pending".equals(status) && !transaction.isUserBuyer()) {

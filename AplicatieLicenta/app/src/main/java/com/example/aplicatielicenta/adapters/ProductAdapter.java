@@ -52,7 +52,9 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         this.userLatitude = userLatitude;
         this.userLongitude = userLongitude;
         this.currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        loadFavorites(); // 🔥 apelăm aici
     }
+
 
 
     @NonNull
@@ -77,11 +79,12 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         } else {
             holder.usernameTextView.setText("Posted by: " + product.getUsername());
         }
+
+
         // Debugging: Afișăm în log coordonatele produsului și utilizatorului
         Log.d("ProductAdapter", "User Location: Lat = " + userLatitude + ", Lng = " + userLongitude);
         Log.d("ProductAdapter", "Product Location: Lat = " + product.getLatitude() + ", Lng = " + product.getLongitude());
 
-        // Verificăm dacă locația este validă (și coordonatele nu sunt 0.0)
         if (userLatitude != 0.0 && userLongitude != 0.0 &&
                 product.getLatitude() != 0.0 && product.getLongitude() != 0.0) {
             double distance = calculateDistance(userLatitude, userLongitude, product.getLatitude(), product.getLongitude());
@@ -93,6 +96,14 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
                     " | Product: " + product.getLatitude() + "," + product.getLongitude());
             holder.distanceTextView.setText("Distance unknown");
         }
+        holder.itemView.setScaleX(0.97f);
+        holder.itemView.setScaleY(0.97f);
+
+        holder.itemView.postDelayed(() -> {
+            holder.itemView.setScaleX(1f);
+            holder.itemView.setScaleY(1f);
+        }, 150);
+
 
         if (product.getUserId() != null && product.getUserId().equals(currentUserId)) {
             holder.editButton.setVisibility(View.VISIBLE); // 👁️ Arată butonul doar owner-ului
@@ -145,13 +156,18 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             Log.w("ProductAdapter", "No images available for product: " + product.getTitle());
             holder.productImageView.setImageResource(R.drawable.placeholder_image);
         }
+        if (favoriteProducts.contains(product.getId())) {
+            holder.favoriteButton.setImageResource(R.drawable.ic_star_filled);
+        } else {
+            holder.favoriteButton.setImageResource(R.drawable.ic_star_border);
+        }
+
 
         holder.favoriteButton.setOnClickListener(v -> {
             FirebaseFirestore db = FirebaseFirestore.getInstance();
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
             if (favoriteProducts.contains(product.getId())) {
-                // Eliminăm produsul din favorite
                 db.collection("favorites")
                         .whereEqualTo("userId", userId)
                         .whereEqualTo("productId", product.getId())
@@ -222,6 +238,30 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
 
     }
+    private void loadFavorites() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String userId = FirebaseAuth.getInstance().getCurrentUser() != null ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
+
+        if (userId == null) {
+            Log.e("ProductAdapter", "User not logged in, can't load favorites");
+            return;
+        }
+
+        db.collection("favorites")
+                .whereEqualTo("userId", userId)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        String productId = doc.getString("productId");
+                        if (productId != null) {
+                            favoriteProducts.add(productId);
+                        }
+                    }
+                    notifyDataSetChanged(); // după ce ai încărcat favoritele, reafișezi produsele
+                })
+                .addOnFailureListener(e -> Log.e("ProductAdapter", "Failed to load favorites", e));
+    }
+
 
     @Override
     public int getItemCount() {

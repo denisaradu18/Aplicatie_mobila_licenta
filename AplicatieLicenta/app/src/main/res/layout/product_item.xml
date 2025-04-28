@@ -2,27 +2,27 @@
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="250dp"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="6dp"
-    app:cardBackgroundColor="@color/white">
+    app:cardCornerRadius="16dp"
+    app:cardElevation="8dp"
+    app:cardBackgroundColor="@android:color/white">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="12dp">
+<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:orientation="vertical"
+android:padding="12dp">
 
-        <!-- Product Image -->
-        <ImageView
+<!-- Product Image -->
+        <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/product_image"
             android:layout_width="match_parent"
             android:layout_height="160dp"
             android:scaleType="centerCrop"
-            android:background="@drawable/image_rounded"
-            android:contentDescription="Product image" />
+            android:contentDescription="Product image"
+            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Corner" />
 
         <!-- Title -->
         <TextView
@@ -52,7 +52,7 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:layout_marginTop="8dp"
-            android:weightSum="3"> <!-- setăm un weightSum -->
+            android:weightSum="3">
 
             <TextView
                 android:id="@+id/product_distance"
@@ -67,7 +67,7 @@
                 android:layout_width="0dp"
                 android:layout_height="32dp"
                 android:layout_weight="1"
-                android:background="@android:color/transparent"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_star_border"
                 android:contentDescription="Add to favorites" />
 
@@ -78,11 +78,10 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Edit"
                 android:src="@drawable/ic_edit"
-                android:visibility="visible" /> <!-- default e ascuns -->
+                android:contentDescription="Edit"
+                android:visibility="gone" />
         </LinearLayout>
-
 
     </LinearLayout>
 </androidx.cardview.widget.CardView>

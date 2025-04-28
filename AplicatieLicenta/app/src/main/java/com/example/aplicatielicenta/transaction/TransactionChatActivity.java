@@ -178,7 +178,7 @@ public class TransactionChatActivity extends AppCompatActivity {
                             // Încarcă imaginea produsului
                             if (product.getImageUrls() != null && !product.getImageUrls().isEmpty()) {
                                 Glide.with(this)
-                                        .load(product.getImageUrls())
+                                        .load(product.getImageUrls().get(0))
                                         .centerCrop()
                                         .into(productImageView);
                             } else {
@@ -256,55 +256,72 @@ public class TransactionChatActivity extends AppCompatActivity {
         MessageModel message = new MessageModel(senderId, receiverId, messageText, System.currentTimeMillis());
         message.setRead(false); // ✅ AICI setezi că mesajul NU este citit
 
-
+        // 🔥 Verificăm întâi dacă tranzacția există
         db.collection("transactions")
                 .document(transactionId)
-                .collection("messages")
-                .document(messageId)
-                .set(message)
-                .addOnSuccessListener(aVoid -> {
-                    Log.d("TransactionChatActivity", "✅ Mesaj trimis cu succes!");
-                    messageInput.setText("");
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        // TRANZACȚIA EXISTĂ -> continuăm normal
 
-                    updateTransactionTimestamp();
+                        db.collection("transactions")
+                                .document(transactionId)
+                                .collection("messages")
+                                .document(messageId)
+                                .set(message)
+                                .addOnSuccessListener(aVoid -> {
+                                    Log.d("TransactionChatActivity", "✅ Mesaj trimis cu succes!");
+                                    messageInput.setText("");
 
-                    // 🔥 Verificăm dacă receiverId are token
-                    db.collection("users").document(receiverId)
-                            .get()
-                            .addOnSuccessListener(documentSnapshot -> {
-                                if (documentSnapshot.exists() && documentSnapshot.contains("fcmToken")) {
-                                    String receiverToken = documentSnapshot.getString("fcmToken");
+                                    updateTransactionTimestamp();
 
-                                    Log.d("TransactionChatActivity", "🔔 Trimit notificare către token: " + receiverToken);
+                                    // 🔥 Verificăm dacă receiverId are token
+                                    db.collection("users").document(receiverId)
+                                            .get()
+                                            .addOnSuccessListener(documentSnapshotReceiver -> {
+                                                if (documentSnapshotReceiver.exists() && documentSnapshotReceiver.contains("fcmToken")) {
+                                                    String receiverToken = documentSnapshotReceiver.getString("fcmToken");
 
-                                    Map<String, Object> notification = new HashMap<>();
-                                    notification.put("token", receiverToken);
-                                    notification.put("message", messageText);
-                                    notification.put("senderId", senderId);
-                                    notification.put("transactionId", transactionId);
-                                    notification.put("timestamp", System.currentTimeMillis());
-                                    notification.put("processed", false);
+                                                    Log.d("TransactionChatActivity", "🔔 Trimit notificare către token: " + receiverToken);
 
-                                    db.collection("notifications")
-                                            .add(notification)
-                                            .addOnSuccessListener(docRef -> {
-                                                Log.d("TransactionChatActivity", "✅ Notificare salvată în Firestore.");
+                                                    Map<String, Object> notification = new HashMap<>();
+                                                    notification.put("token", receiverToken);
+                                                    notification.put("message", messageText);
+                                                    notification.put("senderId", senderId);
+                                                    notification.put("transactionId", transactionId);
+                                                    notification.put("timestamp", System.currentTimeMillis());
+                                                    notification.put("processed", false);
+
+                                                    db.collection("notifications")
+                                                            .add(notification)
+                                                            .addOnSuccessListener(docRef -> {
+                                                                Log.d("TransactionChatActivity", "✅ Notificare salvată în Firestore.");
+                                                            })
+                                                            .addOnFailureListener(e -> {
+                                                                Log.e("TransactionChatActivity", "❌ Eroare la salvarea notificării", e);
+                                                            });
+
+                                                } else {
+                                                    Log.e("TransactionChatActivity", "❌ Nu am găsit fcmToken pentru receiverId: " + receiverId);
+                                                }
                                             })
                                             .addOnFailureListener(e -> {
-                                                Log.e("TransactionChatActivity", "❌ Eroare la salvarea notificării", e);
+                                                Log.e("TransactionChatActivity", "❌ Eroare la obținerea token-ului", e);
                                             });
 
-                                } else {
-                                    Log.e("TransactionChatActivity", "❌ Nu am găsit fcmToken pentru receiverId: " + receiverId);
-                                }
-                            })
-                            .addOnFailureListener(e -> {
-                                Log.e("TransactionChatActivity", "❌ Eroare la obținerea token-ului", e);
-                            });
+                                })
+                                .addOnFailureListener(e -> {
+                                    Log.e("TransactionChatActivity", "❌ Eroare la trimiterea mesajului", e);
+                                });
 
+                    } else {
+                        Log.e("TransactionChatActivity", "❌ Tranzacția nu există! Nu putem trimite mesaj.");
+                        Toast.makeText(this, "Tranzacția nu mai există!", Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .addOnFailureListener(e -> {
-                    Log.e("TransactionChatActivity", "❌ Eroare la trimiterea mesajului", e);
+                    Log.e("TransactionChatActivity", "❌ Eroare la verificarea tranzacției: " + e.getMessage());
+                    Toast.makeText(this, "Eroare la verificarea tranzacției!", Toast.LENGTH_SHORT).show();
                 });
     }
 
