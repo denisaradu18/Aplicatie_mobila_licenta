@@ -2,7 +2,7 @@
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
+    android:layout_width="200dp"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
     app:cardCornerRadius="16dp"
@@ -16,72 +16,83 @@ android:orientation="vertical"
 android:padding="12dp">
 
 <!-- Product Image -->
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/product_image"
-            android:layout_width="match_parent"
-            android:layout_height="160dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="Product image"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Corner" />
+<com.google.android.material.imageview.ShapeableImageView
+    android:id="@+id/product_image"
+    android:layout_width="match_parent"
+    android:layout_height="160dp"
+    android:scaleType="centerCrop"
+    android:contentDescription="Product image"
+    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Corner" />
 
-        <!-- Title -->
-        <TextView
-            android:id="@+id/product_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Product Title"
-            android:textStyle="bold"
-            android:textSize="16sp"
-            android:textColor="@color/textPrimary"
-            android:layout_marginTop="8dp" />
+<!-- Title -->
+<TextView
+    android:id="@+id/product_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="Product Title"
+    android:textStyle="bold"
+    android:textSize="16sp"
+    android:textColor="@color/textPrimary"
+    android:layout_marginTop="8dp" />
 
-        <!-- Username -->
-        <TextView
-            android:id="@+id/product_username"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Posted by: user"
-            android:textSize="14sp"
-            android:textColor="@color/textSecondary"
-            android:layout_marginTop="2dp" />
+<!-- Username -->
+<TextView
+    android:id="@+id/product_username"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Posted by: user"
+    android:textSize="14sp"
+    android:textColor="@color/textSecondary"
+    android:layout_marginTop="2dp" />
 
-        <!-- Distance + Favorite -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="8dp"
-            android:weightSum="3">
 
-            <TextView
-                android:id="@+id/product_distance"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="@color/green"
-                android:textStyle="bold" />
+    <TextView
+        android:id="@+id/product_user_rating"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="⭐ 4.5 (20 reviews)"
+        android:textSize="12sp"
+        android:textColor="@color/textSecondary"
+        android:layout_marginTop="2dp"
+        android:visibility="gone" />
 
-            <ImageButton
-                android:id="@+id/btn_favorite"
-                android:layout_width="0dp"
-                android:layout_height="32dp"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_star_border"
-                android:contentDescription="Add to favorites" />
+    <!-- Distance + Favorite + Edit -->
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:layout_marginTop="8dp"
+    android:weightSum="3">
 
-            <ImageButton
-                android:id="@+id/btn_edit"
-                android:layout_width="0dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/ic_edit"
-                android:contentDescription="Edit"
-                android:visibility="gone" />
-        </LinearLayout>
+    <TextView
+        android:id="@+id/product_distance"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/green"
+        android:textStyle="bold" />
 
-    </LinearLayout>
-</androidx.cardview.widget.CardView>
+    <ImageButton
+        android:id="@+id/btn_favorite"
+        android:layout_width="0dp"
+        android:layout_height="32dp"
+        android:layout_weight="1"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_star_border"
+        android:contentDescription="Add to favorites" />
+
+    <ImageButton
+        android:id="@+id/btn_edit"
+        android:layout_width="0dp"
+        android:layout_height="32dp"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_edit"
+        android:contentDescription="Edit"
+        android:visibility="gone" />
+</LinearLayout>
+
+</LinearLayout>
+    </androidx.cardview.widget.CardView>

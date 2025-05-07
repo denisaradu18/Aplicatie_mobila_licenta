@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.Toast;
@@ -15,6 +17,7 @@ import android.Manifest;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.ImageAdapter;
+import com.example.aplicatielicenta.models.BadgeManager;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.firebase.auth.FirebaseAuth;
@@ -40,7 +43,10 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -88,11 +94,56 @@ public class AddNonFoodActivity extends AppCompatActivity implements OnMapReadyC
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.CAMERA}, 1002);
+        String[] permissions = {
+                Manifest.permission.CAMERA,
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                Manifest.permission.ACCESS_FINE_LOCATION
+        };
+        Spinner spinnerMainCategory = findViewById(R.id.spinner_main_category);
+        Spinner spinnerSubcategory = findViewById(R.id.spinner_subcategory);
+
+        Map<String, List<String>> nonFoodCategories = getNonFoodCategories();
+        List<String> mainCategories = new ArrayList<>(nonFoodCategories.keySet());
+
+        ArrayAdapter<String> mainAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, mainCategories);
+        mainAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerMainCategory.setAdapter(mainAdapter);
+
+        spinnerMainCategory.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String selectedMain = mainCategories.get(position);
+                List<String> subcategories = nonFoodCategories.get(selectedMain);
+
+                ArrayAdapter<String> subAdapter = new ArrayAdapter<>(AddNonFoodActivity.this,
+                        android.R.layout.simple_spinner_item, subcategories);
+                subAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinnerSubcategory.setAdapter(subAdapter);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        List<String> permissionsToRequest = new ArrayList<>();
+
+        for (String permission : permissions) {
+            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                permissionsToRequest.add(permission);
+            }
         }
+
+        if (!permissionsToRequest.isEmpty()) {
+            ActivityCompat.requestPermissions(this,
+                    permissionsToRequest.toArray(new String[0]), 1002);
+        } else {
+            // All permissions already granted
+            initializeWithPermissions();
+        }
+
+        // Update UI based on current permission status
+        checkRequiredPermissions();
 
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getSupportFragmentManager().findFragmentById(R.id.map_container);
@@ -223,6 +274,23 @@ public class AddNonFoodActivity extends AppCompatActivity implements OnMapReadyC
             Toast.makeText(this, "Operation canceled or failed", Toast.LENGTH_SHORT).show();
         }
     }
+    private Map<String, List<String>> getNonFoodCategories() {
+        Map<String, List<String>> nonFoodCategories = new LinkedHashMap<>();
+        nonFoodCategories.put("Select a category", Collections.singletonList("Please select a main category")); // default
+        nonFoodCategories.put("Personal Care", Arrays.asList("Soap", "Shampoo", "Toothpaste", "Deodorant", "Wipes"));
+        nonFoodCategories.put("Cleaning Supplies", Arrays.asList("Dish Soap", "Detergent", "Disinfectants", "Glass Cleaner"));
+        nonFoodCategories.put("Kitchen Items", Arrays.asList("Utensils", "Plates", "Containers", "Pots & Pans"));
+        nonFoodCategories.put("Home Essentials", Arrays.asList("Batteries", "Light Bulbs", "Extension Cords", "Tapes"));
+        nonFoodCategories.put("Textiles", Arrays.asList("Towels", "Blankets", "Pillows", "Curtains"));
+        nonFoodCategories.put("Clothing", Arrays.asList("Men", "Women", "Children", "Footwear", "Accessories"));
+        nonFoodCategories.put("Books & Stationery", Arrays.asList("Books", "Notebooks", "Pens & Pencils", "Folders"));
+        nonFoodCategories.put("Electronics", Arrays.asList("Chargers", "Cables", "Adapters", "Small Devices"));
+        nonFoodCategories.put("Baby Products", Arrays.asList("Diapers", "Toys", "Clothes", "Bottles"));
+        nonFoodCategories.put("Pet Supplies", Arrays.asList("Food Bowls", "Toys", "Leashes", "Bedding"));
+        nonFoodCategories.put("Other Non-Food Items", Arrays.asList("Miscellaneous", "Uncategorized"));
+
+        return nonFoodCategories;
+    }
 
     private Uri getImageUriFromBitmap(Bitmap bitmap) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -313,7 +381,15 @@ public class AddNonFoodActivity extends AppCompatActivity implements OnMapReadyC
             Toast.makeText(this, "Title and pickup times are required", Toast.LENGTH_SHORT).show();
             return;
         }
+        Spinner spinnerMainCategory = findViewById(R.id.spinner_main_category);
+        Spinner spinnerSubcategory = findViewById(R.id.spinner_subcategory);
 
+        String mainCategory = spinnerMainCategory.getSelectedItem().toString();
+        String subcategory = spinnerSubcategory.getSelectedItem().toString();
+        if (mainCategory.equals("Select a category")) {
+            Toast.makeText(this, "Please select a valid category", Toast.LENGTH_SHORT).show();
+            return;
+        }
         ArrayList<String> imageUrls = new ArrayList<>();
         Map<String, Object> product = new HashMap<>();
         product.put("title", title);
@@ -329,6 +405,8 @@ public class AddNonFoodActivity extends AppCompatActivity implements OnMapReadyC
         product.put("listForDays", listForDays);
         product.put("postedAt", com.google.firebase.Timestamp.now());
         product.put("imageUrls", imageUrls);
+        product.put("mainCategory", mainCategory);
+        product.put("subcategory", subcategory);
 
         if (!selectedImages.isEmpty()) {
             final int[] uploadedCount = {0};
@@ -376,12 +454,16 @@ public class AddNonFoodActivity extends AppCompatActivity implements OnMapReadyC
             List<String> imageUrls = (List<String>) productData.get("imageUrls");
             productData.put("imageUrl", imageUrls != null && !imageUrls.isEmpty() ? imageUrls.get(0) : "");
         }
-        productData.put("isAvalable", true);
+        productData.put("isAvailable", true);
+
 
         db.collection("products").document(productId)
                 .set(productData)
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this, "Product added successfully!", Toast.LENGTH_SHORT).show();
+                    BadgeManager.getInstance(this).incrementRecycledItems();
+
+
                     finish();
                 })
                 .addOnFailureListener(e -> {
@@ -449,11 +531,90 @@ public class AddNonFoodActivity extends AppCompatActivity implements OnMapReadyC
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 1002) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, "Permission granted!", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Permission denied!", Toast.LENGTH_SHORT).show();
+            Map<String, Integer> permissionResults = new HashMap<>();
+            for (int i = 0; i < permissions.length; i++) {
+                permissionResults.put(permissions[i], grantResults[i]);
             }
+
+            // Handle location permission specifically for map functionality
+            if (permissionResults.containsKey(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                if (permissionResults.get(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    // Location permission granted, initialize map
+                    if (mMap != null) {
+                        try {
+                            mMap.setMyLocationEnabled(true);
+                            getCurrentLocation();
+                        } catch (SecurityException e) {
+                            Log.e("Permission", "Security exception: " + e.getMessage());
+                        }
+                    }
+                } else {
+                    // Location permission denied
+                    Toast.makeText(this, "Location permission is needed to select a pickup location", Toast.LENGTH_LONG).show();
+                }
+            }
+
+            // Check if all required permissions are granted
+            checkRequiredPermissions();
         }
     }
+    private void checkRequiredPermissions() {
+        // Check if we have the necessary permissions
+        boolean hasCamera = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean hasStorage = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean hasLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+
+        // Update UI/functionality based on permissions
+        binding.fabAddPhoto.setEnabled(hasCamera || hasStorage);
+
+        if (!hasLocation) {
+            binding.btnSelectLocation.setText("Grant Location Permission");
+            binding.btnSelectLocation.setOnClickListener(v -> {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
+                        REQUEST_LOCATION_PERMISSION);
+            });
+        }
+
+        // Show appropriate guidance if permissions are missing
+        if (!hasCamera && !hasStorage) {
+            Toast.makeText(this, "Photo upload requires camera or storage permission", Toast.LENGTH_SHORT).show();
+        }
+    }
+    private void getCurrentLocation() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            fusedLocationProviderClient.getLastLocation().addOnSuccessListener(this, location -> {
+                if (location != null) {
+                    LatLng currentLocation = new LatLng(location.getLatitude(), location.getLongitude());
+                    mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLocation, 15f));
+                } else {
+                    Toast.makeText(this, "Unable to get current location", Toast.LENGTH_SHORT).show();
+                }
+            }).addOnFailureListener(e -> {
+                Toast.makeText(this, "Error getting location: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+    private void initializeWithPermissions() {
+        // Set up map if we have location permission
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            SupportMapFragment mapFragment = (SupportMapFragment)
+                    getSupportFragmentManager().findFragmentById(R.id.map_container);
+            if (mapFragment != null) {
+                mapFragment.getMapAsync(this);
+            }
+        }
+
+        // Set up image capture if we have camera/storage permissions
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+            setupImageCapture();
+        }
+    }
+
 }

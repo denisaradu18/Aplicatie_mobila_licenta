@@ -91,17 +91,35 @@ public class EditProductActivity extends AppCompatActivity implements OnMapReady
 
         Intent intent = getIntent();
         productId = intent.getStringExtra("PRODUCT_ID");
-        etTitle.setText(intent.getStringExtra("title"));
-        etDescription.setText(intent.getStringExtra("description"));
-        etPickupTimes.setText(intent.getStringExtra("pickupTimes"));
-        etPickupInstructions.setText(intent.getStringExtra("pickupInstructions"));
+        etTitle.setText(intent.getStringExtra("title") != null ? intent.getStringExtra("title") : "");
+        etDescription.setText(intent.getStringExtra("description") != null ? intent.getStringExtra("description") : "");
+        etPickupTimes.setText(intent.getStringExtra("pickupTimes") != null ? intent.getStringExtra("pickupTimes") : "");
+        etPickupInstructions.setText(intent.getStringExtra("pickupInstructions") != null ? intent.getStringExtra("pickupInstructions") : "");
         latitude = intent.getDoubleExtra("latitude", 0);
         longitude = intent.getDoubleExtra("longitude", 0);
         imageUrls = intent.getStringArrayListExtra("imageUrls");
 
         String expirationDate = intent.getStringExtra("expirationDate");
+        if (expirationDate != null) {
+            etExpirationDate.setText(expirationDate);
+        }
+
         String quantity = intent.getStringExtra("quantity");
-        int listForDays = intent.getIntExtra("listForDays", 0);
+        String listForDaysValue = intent.getStringExtra("listForDays");
+
+        spinnerListForDays.post(() -> {
+            if (listForDaysValue != null) {
+                for (int i = 0; i < spinnerListForDays.getCount(); i++) {
+                    String item = spinnerListForDays.getItemAtPosition(i).toString();
+                    if (item.equalsIgnoreCase(listForDaysValue)) {
+                        spinnerListForDays.setSelection(i);
+                        Log.d("EditProduct", "✅ Spinner set to: " + item);
+                        return;
+                    }
+                }
+                Log.w("EditProduct", "⚠️ listForDays value not found in spinner: " + listForDaysValue);
+            }
+        });
 
         if (expirationDate != null) {
             etExpirationDate.setText(expirationDate);
@@ -127,22 +145,7 @@ public class EditProductActivity extends AppCompatActivity implements OnMapReady
         });
 
         spinnerListForDays.setAdapter(daysAdapter);
-        spinnerListForDays.post(() -> {
-            Log.d("EditProduct", "Setting days spinner to index: " + listForDays);
 
-            Log.d("EditProduct", "Spinner Days count: " + spinnerListForDays.getCount());
-
-            if (listForDays >= 0 && listForDays < spinnerListForDays.getCount()) {
-                spinnerListForDays.setSelection(listForDays);
-                Log.d("EditProduct", "Selected day at position: " + listForDays +
-                        ", Value: " + spinnerListForDays.getItemAtPosition(listForDays));
-            } else {
-                Log.e("EditProduct", "Invalid listForDays value: " + listForDays +
-                        ", outside range 0-" + (spinnerListForDays.getCount() - 1));
-
-                spinnerListForDays.setSelection(0);
-            }
-        });
 
         if (imageUrls == null) imageUrls = new ArrayList<>();
 
@@ -211,7 +214,8 @@ public class EditProductActivity extends AppCompatActivity implements OnMapReady
                         "longitude", longitude,
                         "expirationDate", etExpirationDate.getText().toString(),
                         "quantity", spinnerQuantity.getSelectedItem().toString(),
-                        "listForDays", String.valueOf(spinnerListForDays.getSelectedItemPosition())
+                        "listForDays", spinnerListForDays.getSelectedItem().toString()
+
                 )
                 .addOnSuccessListener(unused -> {
                     Toast.makeText(this, "Product updated successfully!", Toast.LENGTH_SHORT).show();

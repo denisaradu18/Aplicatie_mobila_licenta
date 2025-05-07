@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.Toast;
@@ -16,6 +18,7 @@ import android.Manifest;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.ImageAdapter;
+import com.example.aplicatielicenta.models.BadgeManager;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.firebase.auth.FirebaseAuth;
@@ -42,8 +45,11 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -103,6 +109,48 @@ public class AddFoodActivity extends AppCompatActivity implements OnMapReadyCall
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.CAMERA}, 1002);
         }
+        Spinner spinnerMainCategory = findViewById(R.id.spinner_main_category);
+        Spinner spinnerSubcategory = findViewById(R.id.spinner_subcategory);
+        Map<String, List<String>> foodCategories = new LinkedHashMap<>();
+        foodCategories.put("Select a category", Collections.singletonList("Please select a main category")); // default dummy
+        foodCategories.put("Fruits", Arrays.asList("Fresh Fruits", "Dried Fruits", "Citrus", "Berries"));
+        foodCategories.put("Vegetables", Arrays.asList("Leafy Greens", "Root Vegetables", "Frozen Vegetables", "Legumes"));
+        foodCategories.put("Meat & Poultry", Arrays.asList("Beef", "Chicken", "Pork", "Turkey", "Other Meats"));
+        foodCategories.put("Fish & Seafood", Arrays.asList("Fresh Fish", "Frozen Fish", "Canned Fish", "Seafood"));
+        foodCategories.put("Dairy & Eggs", Arrays.asList("Milk", "Cheese", "Yogurt", "Eggs", "Butter"));
+        foodCategories.put("Bakery & Pastry", Arrays.asList("Bread", "Croissants", "Cakes", "Biscuits"));
+        foodCategories.put("Cereals, Pasta & Grains", Arrays.asList("Breakfast Cereals", "Rice", "Pasta", "Oats", "Flour"));
+        foodCategories.put("Canned & Preserved Foods", Arrays.asList("Canned Vegetables", "Canned Meat", "Jams", "Pickles"));
+        foodCategories.put("Frozen Foods", Arrays.asList("Ready Meals", "Vegetables", "Meat", "Ice Cream"));
+        foodCategories.put("Snacks & Sweets", Arrays.asList("Chips", "Chocolate", "Candies", "Nuts & Seeds"));
+        foodCategories.put("Drinks & Beverages", Arrays.asList("Water", "Juice", "Soda", "Tea", "Coffee", "Alcohol"));
+        foodCategories.put("Condiments & Sauces", Arrays.asList("Ketchup", "Mayonnaise", "Soy Sauce", "Hot Sauce"));
+        foodCategories.put("Cooking Ingredients", Arrays.asList("Oil", "Sugar", "Salt", "Spices", "Baking Powder"));
+        foodCategories.put("Baby Food", Arrays.asList("Infant Formula", "Purees", "Snacks for babies"));
+        foodCategories.put("Prepared & Ready Meals", Arrays.asList("Cooked Dishes", "Leftovers", "Packaged Meals"));
+        foodCategories.put("Diet & Special Needs", Arrays.asList("Gluten Free", "Vegan", "Low Sugar", "Lactose Free"));
+        foodCategories.put("Other Food Items", Arrays.asList("Miscellaneous", "Uncategorized"));
+        List<String> mainCategories = new ArrayList<>(foodCategories.keySet());
+
+        ArrayAdapter<String> mainCategoryAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, mainCategories);
+        mainCategoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerMainCategory.setAdapter(mainCategoryAdapter);
+
+        spinnerMainCategory.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String selectedMain = mainCategories.get(position);
+                List<String> subcategories = foodCategories.get(selectedMain);
+
+                ArrayAdapter<String> subAdapter = new ArrayAdapter<>(AddFoodActivity.this,
+                        android.R.layout.simple_spinner_item, subcategories);
+                subAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinnerSubcategory.setAdapter(subAdapter);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
 
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getSupportFragmentManager().findFragmentById(R.id.map_container);
@@ -331,13 +379,15 @@ public class AddFoodActivity extends AppCompatActivity implements OnMapReadyCall
             List<String> imageUrls = (List<String>) productData.get("imageUrls");
             productData.put("imageUrl", imageUrls != null && !imageUrls.isEmpty() ? imageUrls.get(0) : "");
         }
-        productData.put("isAvalable", true);
+        productData.put("isAvailable", true);
 
         // Now create the document with a specific ID
         db.collection("products").document(productId)
                 .set(productData)
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this, "Product added successfully!", Toast.LENGTH_SHORT).show();
+                    BadgeManager.getInstance(this).incrementRecycledItems();
+
                     finish();
                 })
                 .addOnFailureListener(e -> {
@@ -385,7 +435,11 @@ public class AddFoodActivity extends AppCompatActivity implements OnMapReadyCall
         String pickupTimes = binding.etPickupTimes.getText().toString().trim();
         String pickupInstructions = binding.etPickupInstructions.getText().toString().trim();
         String category = "Food";
+        Spinner spinnerMainCategory = findViewById(R.id.spinner_main_category);
+        Spinner spinnerSubcategory = findViewById(R.id.spinner_subcategory);
 
+        String mainCategory = spinnerMainCategory.getSelectedItem().toString();
+        String subcategory = spinnerSubcategory.getSelectedItem().toString();
         Spinner spinnerQuantity = findViewById(R.id.spinner_quantity);
         String quantity = spinnerQuantity.getSelectedItem().toString();
         if (quantity.equals("Select quantity")) {
@@ -422,7 +476,8 @@ public class AddFoodActivity extends AppCompatActivity implements OnMapReadyCall
         product.put("listForDays", listForDays);
         product.put("postedAt", com.google.firebase.Timestamp.now());
         product.put("imageUrls", imageUrls);
-
+        product.put("mainCategory", mainCategory);
+        product.put("subcategory", subcategory);
         if (!selectedImages.isEmpty()) {
             final int[] uploadedCount = {0};
             final int totalImages = selectedImages.size();

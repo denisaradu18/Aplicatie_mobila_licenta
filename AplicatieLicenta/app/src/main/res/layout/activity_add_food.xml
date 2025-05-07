@@ -82,9 +82,6 @@
             android:contentDescription="Add photo button"/>
 
 
-
-
-
         <!-- Title -->
         <TextView
             android:layout_width="wrap_content"
@@ -137,6 +134,31 @@
             android:layout_marginBottom="16dp"/>
 
 
+        <!-- Main Category -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Main Category"
+            android:layout_marginBottom="4dp"/>
+
+        <Spinner
+            android:id="@+id/spinner_main_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Subcategory -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Subcategory"
+            android:layout_marginBottom="4dp"/>
+
+        <Spinner
+            android:id="@+id/spinner_subcategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"/>
 
         <!-- Expiration Date -->
         <TextView

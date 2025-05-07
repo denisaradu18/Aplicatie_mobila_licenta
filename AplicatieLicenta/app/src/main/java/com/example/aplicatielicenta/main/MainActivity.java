@@ -27,16 +27,12 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
 
     ActivityMainBinding binding;
-    private List<Product> productList = new ArrayList<>(); // Lista cu produse din Firestore
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        // Încarcă produsele din Firestore în background
-        new Thread(this::loadProductsFromFirestore).start();
 
         // Inițializăm primul fragment (HomeFragment)
         replaceFragment(new HomeFragment());
@@ -86,9 +82,6 @@ public class MainActivity extends AppCompatActivity {
             builder.show();
         });
 
-        getSupportFragmentManager().beginTransaction()
-                .replace(R.id.container, new MapFragment())
-                .commit();
 
 
 
@@ -115,34 +108,6 @@ public class MainActivity extends AppCompatActivity {
 
     }
 
-    private void loadProductsFromFirestore() {
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        db.collection("products")
-                .get()
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful()) {
-                        productList.clear(); // Curățăm lista înainte de a adăuga produse noi
-                        for (QueryDocumentSnapshot document : task.getResult()) {
-                            Product product = document.toObject(Product.class);
-                            productList.add(product);
-                        }
-
-                        runOnUiThread(() -> {
-                            FragmentManager fragmentManager = getSupportFragmentManager();
-                            FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
-                            HomeFragment homeFragment = new HomeFragment();
-                            Bundle bundle = new Bundle();
-                            homeFragment.setArguments(bundle);
-                            fragmentTransaction.replace(R.id.container, homeFragment);
-
-                            fragmentTransaction.commit();
-                        });
-
-                    } else {
-                        Log.e("Firestore", "Error loading products", task.getException());
-                    }
-                });
-    }
 
     private void replaceFragment(Fragment fragment) {
         FragmentManager fragmentManager = getSupportFragmentManager();

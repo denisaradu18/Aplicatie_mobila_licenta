@@ -1,0 +1,14 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/admin_users"
+        android:title="Users"
+        android:icon="@drawable/ic_users" />
+    <item android:id="@+id/admin_products"
+        android:title="Products"
+        android:icon="@drawable/ic_products" />
+    <item android:id="@+id/admin_reports"
+        android:title="Reports"
+        android:icon="@drawable/ic_flag" />
+    <item android:id="@+id/admin_stats"
+        android:title="Stats"
+        android:icon="@drawable/ic_chart" />
+</menu>

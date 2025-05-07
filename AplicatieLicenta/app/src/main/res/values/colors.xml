@@ -13,6 +13,7 @@
     <color name="teal_700">#018786</color>
 
 
+    <color name="accent_color">#2E7D32</color>
     <color name="textPrimary">#212121</color>
     <color name="textSecondary">#757575</color>
     <color name="background">#F5F5F5</color>
@@ -23,6 +24,28 @@
     <color name="green">#4CAF50</color>
     <color name="red">#F44336</color>
     <color name="gray">#9E9E9E</color>
+
+    <color name="achievements_background">#F8FBF9</color>
+
+    <color name="accent_light">#4CAF50</color>
+
+    <!-- Text Colors -->
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#666666</color>
+    <color name="text_disabled">#9E9E9E</color>
+
+    <!-- Progress Colors -->
+    <color name="progress_track">#E8F5E9</color>
+    <color name="progress_locked">#DDDDDD</color>
+
+    <!-- UI Elements -->
+    <color name="ripple_color">#E0E0E0</color>
+    <color name="chip_background">#E8F5E9</color>
+    <!-- State colors for chips -->
+    <color name="chip_selected">#4CAF50</color>
+    <color name="chip_unselected">#FFFFFF</color>
+
+
 
 
 

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_view"
+        android:title="View Details"
+        android:icon="@drawable/ic_info"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_toggle_status"
+        android:title="Activate/Deactivate"
+        android:icon="@drawable/ic_toggle"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_reports"
+        android:title="View Reports"
+        android:icon="@drawable/ic_flag"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_delete"
+        android:title="Delete Post"
+        android:icon="@drawable/ic_delete"
+        app:showAsAction="never" />
+
+</menu>

@@ -12,8 +12,10 @@ import android.widget.Toast;
 import androidx.fragment.app.DialogFragment;
 
 import com.example.aplicatielicenta.R;
+import com.example.aplicatielicenta.models.BadgeManager;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.HashMap;
@@ -75,7 +77,7 @@ public class FeedbackDialogFragment extends DialogFragment {
     }
 
     private void submitFeedback() {
-        float rating = ratingBar.getRating();
+        final float rating = ratingBar.getRating();
         String comment = commentEditText.getText().toString().trim();
 
         if (rating == 0) {
@@ -86,37 +88,88 @@ public class FeedbackDialogFragment extends DialogFragment {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         String currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
-        // Crează obiectul de feedback
-        Map<String, Object> feedbackData = new HashMap<>();
-        feedbackData.put("userId", currentUserId);
-        feedbackData.put("transactionId", transactionId);
-        feedbackData.put("productId", productId);
-        feedbackData.put("rating", rating);
-        feedbackData.put("comment", comment);
-        feedbackData.put("timestamp", System.currentTimeMillis());
-        feedbackData.put("userRole", userRole);
+        // 🔥 Înainte de a salva feedback-ul, trebuie să aflăm receiver-ul
+        db.collection("transactions").document(transactionId).get().addOnSuccessListener(transactionDoc -> {
+            if (transactionDoc.exists()) {
+               final String receiverUserId;
 
-        // Salvează feedback-ul în Firestore
+                if ("buyer".equals(userRole)) {
+                    receiverUserId = transactionDoc.getString("sellerId"); // Dacă userul este cumpărător -> feedback pentru vânzător
+                } else {
+                    receiverUserId = transactionDoc.getString("buyerId");  // Dacă userul este vânzător -> feedback pentru cumpărător
+                }
+
+                // ⚡ Acum creăm obiectul de feedback cu receiverUserId inclus
+                Map<String, Object> feedbackData = new HashMap<>();
+                feedbackData.put("userId", currentUserId);
+                feedbackData.put("receiverUserId", receiverUserId); // ✅ NOU!
+                feedbackData.put("transactionId", transactionId);
+                feedbackData.put("productId", productId);
+                feedbackData.put("rating", rating);
+                feedbackData.put("comment", comment);
+                feedbackData.put("timestamp", System.currentTimeMillis());
+                feedbackData.put("userRole", userRole);
+
+                // Salvează feedback-ul în Firestore
+                db.collection("feedback")
+                        .add(feedbackData)
+                        .addOnSuccessListener(documentReference -> {
+                            if (rating == 5f && receiverUserId != null) {
+                                FirebaseFirestore.getInstance()
+                                        .collection("users")
+                                        .document(receiverUserId)
+                                        .update("lovedBadgeCount", com.google.firebase.firestore.FieldValue.increment(1));
+                            }
+                            db.collection("users")
+                                    .document(currentUserId)
+                                    .collection("notifications")
+                                    .document(notificationId)
+                                    .update("feedbackProvided", true)
+                                    .addOnSuccessListener(aVoid -> {
+                                        Toast.makeText(getContext(), "Thank you for your feedback!", Toast.LENGTH_SHORT).show();
+                                        if (rating == 5f) {
+                                            com.example.aplicatielicenta.models.BadgeManager
+                                                    .getInstance(requireContext())
+                                                    .incrementReceivedLikes();
+                                        }
+
+                                        updateRating(userRole);
+                                    });
+                        })
+                        .addOnFailureListener(e -> {
+                            Toast.makeText(getContext(), "Error submitting feedback", Toast.LENGTH_SHORT).show();
+                        });
+
+                checkForTopUserBadge(receiverUserId);
+            }
+        });
+
+
+    }
+    private void checkForTopUserBadge(String userId) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
         db.collection("feedback")
-                .add(feedbackData)
-                .addOnSuccessListener(documentReference -> {
-                    // Marchează notificarea ca având feedback oferit
-                    db.collection("users")
-                            .document(currentUserId)
-                            .collection("notifications")
-                            .document(notificationId)
-                            .update("feedbackProvided", true)
-                            .addOnSuccessListener(aVoid -> {
-                                Toast.makeText(getContext(), "Thank you for your feedback!", Toast.LENGTH_SHORT).show();
+                .whereEqualTo("receiverUserId", userId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    int count = snapshot.size();
+                    float total = 0f;
 
-                                // Actualizează și ratingul utilizatorului sau produsului
-                                updateRating(userRole);
-                            });
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(getContext(), "Error submitting feedback", Toast.LENGTH_SHORT).show();
+                    for (DocumentSnapshot doc : snapshot) {
+                        Number rating = doc.getDouble("rating");
+                        if (rating != null) total += rating.floatValue();
+                    }
+
+                    float average = (count > 0) ? total / count : 0;
+
+                    if (count >= 5 && average >= 4.5f) {
+                        // ✅ Primește badge-ul
+                        BadgeManager.getInstance(getContext()).awardTopUserBadge(userId);
+                    }
                 });
     }
+
 
     private void updateRating(String userRole) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();

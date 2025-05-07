@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.aplicatielicenta.main.EditProductActivity;
+import com.example.aplicatielicenta.main.UserProfileActivity;
 import com.example.aplicatielicenta.product.ProductDetailActivity;
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.models.Product;
@@ -73,12 +74,48 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         // 🔍 Debugging: Afișează în Logcat dacă username-ul este setat corect
         Log.d("ProductAdapter", "📌 Produs: " + product.getTitle() + " | Username: " + product.getUsername());
 
+        // Setează username-ul
         if (product.getUsername() == null || product.getUsername().isEmpty()) {
-            Log.e("ProductAdapter", "⚠️ Username indisponibil pentru " + product.getTitle());
             holder.usernameTextView.setText("Posted by: Unknown");
         } else {
             holder.usernameTextView.setText("Posted by: " + product.getUsername());
         }
+
+// 🔥 Setează RATING utilizator
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        if (product.getUserId() != null) if (product.getUserId() != null) {
+            db.collection("feedback")
+                    .whereEqualTo("receiverUserId", product.getUserId())
+                    .get()
+                    .addOnSuccessListener(query -> {
+                        int count = query.size();
+                        if (count == 0) {
+                            holder.userRatingTextView.setVisibility(View.VISIBLE);
+                            holder.userRatingTextView.setText("⭐ No feedback yet");
+                            return;
+                        }
+
+                        float total = 0f;
+                        for (QueryDocumentSnapshot doc : query) {
+                            Double ratingVal = doc.getDouble("rating");
+                            if (ratingVal != null) {
+                                total += ratingVal;
+                            }
+                        }
+
+                        float avg = total / count;
+                        holder.userRatingTextView.setVisibility(View.VISIBLE);
+                        holder.userRatingTextView.setText(String.format("⭐ %.1f (%d reviews)", avg, count));
+                    })
+                    .addOnFailureListener(e -> {
+                        holder.userRatingTextView.setVisibility(View.VISIBLE);
+                        holder.userRatingTextView.setText("⭐ Feedback unavailable");
+                    });
+        } else {
+            holder.userRatingTextView.setVisibility(View.GONE);
+        }
+
+
 
 
         // Debugging: Afișăm în log coordonatele produsului și utilizatorului
@@ -121,15 +158,9 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
                 intent.putExtra("quantity", product.getQuantity());             // ✅
 
                 String listForDaysStr = product.getListForDays();
-                int listForDaysInt = 0;
-                try {
-                    if (listForDaysStr != null && !listForDaysStr.isEmpty()) {
-                        listForDaysInt = Integer.parseInt(listForDaysStr);
-                    }
-                } catch (NumberFormatException e) {
-                    Log.e("ProductAdapter", "Error parsing listForDays: " + listForDaysStr, e);
+                if (listForDaysStr != null) {
+                    intent.putExtra("listForDays", listForDaysStr);
                 }
-                intent.putExtra("listForDays", listForDaysInt);
 
                 if (product.getImageUrls() != null) {
                     intent.putStringArrayListExtra("imageUrls", new ArrayList<>(product.getImageUrls()));
@@ -164,7 +195,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
 
         holder.favoriteButton.setOnClickListener(v -> {
-            FirebaseFirestore db = FirebaseFirestore.getInstance();
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
             if (favoriteProducts.contains(product.getId())) {
@@ -235,10 +265,17 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             holder.usernameTextView.setText("Inactiv / Vândut");
             holder.distanceTextView.setText("Indisponibil");
         }
+        holder.usernameTextView.setText("Posted by: " + product.getUsername());
+        holder.usernameTextView.setOnClickListener(v -> {
+            Intent intent = new Intent(v.getContext(), UserProfileActivity.class);
+            intent.putExtra("USER_ID", product.getUserId());
+            v.getContext().startActivity(intent);
+        });
+
 
 
     }
-    private void loadFavorites() {
+    public void loadFavorites() {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         String userId = FirebaseAuth.getInstance().getCurrentUser() != null ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
 
@@ -274,15 +311,23 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             return;
         }
 
+        Log.d("ProductAdapter", "🔄 Update list: primim " + newList.size() + " produse");
+
+        // NU goli înainte de backup
+        List<Product> tempList = new ArrayList<>(newList);
+
         originalProductList.clear();
-        originalProductList.addAll(newList);
+        originalProductList.addAll(tempList);
 
         productList.clear();
-        productList.addAll(newList);
+        productList.addAll(tempList);
+
         notifyDataSetChanged();
 
-        Log.d("ProductAdapter", "✅ Adapter updated with " + newList.size() + " items");
+        Log.d("ProductAdapter", "✅ Adapter updated with " + productList.size() + " items");
     }
+
+
 
     public void setUserLocation(double lat, double lng) {
         this.userLatitude = lat;
@@ -309,6 +354,8 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         ImageView productImageView;
         ImageButton favoriteButton;
         ImageButton editButton;
+        TextView userRatingTextView;
+
 
         public ProductViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -318,6 +365,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             productImageView = itemView.findViewById(R.id.product_image);
             favoriteButton = itemView.findViewById(R.id.btn_favorite);
             editButton = itemView.findViewById(R.id.btn_edit);
+            userRatingTextView = itemView.findViewById(R.id.product_user_rating);
         }
     }
 }

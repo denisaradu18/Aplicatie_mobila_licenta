@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="8dp"
+    app:cardElevation="4dp"
+    app:cardCornerRadius="12dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp">
+
+        <ImageView
+            android:id="@+id/image_post"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:src="@drawable/ic_user_placeholder"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            android:layout_marginEnd="12dp"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/text_post_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="Post Title"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toEndOf="@id/image_post"
+            app:layout_constraintEnd_toStartOf="@id/btn_post_more" />
+
+        <TextView
+            android:id="@+id/text_post_user"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="By User"
+            android:textColor="@android:color/darker_gray"
+            android:textSize="14sp"
+            app:layout_constraintTop_toBottomOf="@id/text_post_title"
+            app:layout_constraintStart_toStartOf="@id/text_post_title"
+            app:layout_constraintEnd_toEndOf="@id/text_post_title" />
+
+        <TextView
+            android:id="@+id/text_post_date"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="Date"
+            android:textColor="@android:color/darker_gray"
+            android:textSize="12sp"
+            app:layout_constraintTop_toBottomOf="@id/text_post_user"
+            app:layout_constraintStart_toStartOf="@id/text_post_user" />
+
+        <TextView
+            android:id="@+id/text_post_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Active"
+            android:textColor="@android:color/holo_green_dark"
+            app:layout_constraintTop_toBottomOf="@id/text_post_date"
+            app:layout_constraintStart_toStartOf="@id/text_post_date" />
+
+        <TextView
+            android:id="@+id/text_post_reports"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Reports: 0"
+            android:textColor="@android:color/holo_red_dark"
+            app:layout_constraintTop_toBottomOf="@id/text_post_status"
+            app:layout_constraintStart_toStartOf="@id/text_post_status" />
+
+        <ImageButton
+            android:id="@+id/btn_post_more"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:src="@drawable/ic_more_vert"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="More"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.cardview.widget.CardView>

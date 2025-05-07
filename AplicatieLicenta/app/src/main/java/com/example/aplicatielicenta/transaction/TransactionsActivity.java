@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.TransactionsAdapter;
+import com.example.aplicatielicenta.models.BadgeManager;
 import com.example.aplicatielicenta.models.MessageModel;
 import com.example.aplicatielicenta.models.Product;
 import com.example.aplicatielicenta.models.TransactionModel;
@@ -155,6 +156,8 @@ public class TransactionsActivity extends AppCompatActivity {
                                 });
                     }
                 });
+
+
     }
 
     private void getUnreadMessageCount(String transactionId, Consumer<Integer> callback) {
@@ -232,6 +235,12 @@ public class TransactionsActivity extends AppCompatActivity {
         // Update the UI
         adapter.notifyDataSetChanged();
         updateEmptyState();
+        // ✅ Verifică dacă tranzacția e finalizată și utilizatorul e implicat
+        if ("completed".equalsIgnoreCase(transaction.getStatus())
+                && (currentUserId.equals(transaction.getBuyerId()) || currentUserId.equals(transaction.getSellerId()))) {
+            BadgeManager.getInstance(this).incrementSuccessfulTrades();
+        }
+
     }
 
     private void updateEmptyState() {

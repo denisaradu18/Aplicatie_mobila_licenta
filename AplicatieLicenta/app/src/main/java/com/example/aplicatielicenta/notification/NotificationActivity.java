@@ -114,7 +114,8 @@ public class NotificationActivity extends AppCompatActivity {
     private void showRequestDecisionDialog(NotificationModel notification) {
         new AlertDialog.Builder(this)
                 .setTitle("New Request")
-                .setMessage("Do you want to accept this request?")
+                .setMessage(notification.getMessage() + "\n\nDo you want to accept this request?")
+
                 .setPositiveButton("Accept", (dialog, which) -> {
                     acceptRequestAndOpenChat(notification);
                 })

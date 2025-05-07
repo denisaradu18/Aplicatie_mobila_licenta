@@ -26,9 +26,11 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.ProductAdapter;
+import com.example.aplicatielicenta.models.BadgeManager;
 import com.example.aplicatielicenta.models.Product;
 import com.example.aplicatielicenta.notification.NotificationActivity;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -55,7 +57,6 @@ public class HomeFragment extends Fragment {
     private EditText searchBar;
     private Chip btnAll, btnFood, btnNonFood;
     private RecyclerView rvFood, rvNonFood;
-
     private ProductAdapter foodAdapter, nonFoodAdapter;
     private List<Product> fullProductList = new ArrayList<>();
     private List<Product> foodList = new ArrayList<>();
@@ -68,6 +69,7 @@ public class HomeFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
+        BadgeManager.getInstance(requireContext()).incrementDailyStreak();
 
         View toolbar = view.findViewById(R.id.include_toolbar);
         ToolbarManager toolbarManager = new ToolbarManager(requireContext(), toolbar);
@@ -81,6 +83,7 @@ public class HomeFragment extends Fragment {
         btnAll = view.findViewById(R.id.btn_all);
         btnFood = view.findViewById(R.id.btn_food);
         btnNonFood = view.findViewById(R.id.btn_non_food);
+
         rvFood = view.findViewById(R.id.rv_food);
         rvNonFood = view.findViewById(R.id.rv_non_food);
 
@@ -156,6 +159,8 @@ public class HomeFragment extends Fragment {
         nonFoodAdapter.updateList(filteredNonFood);
     }
 
+    // Modificarea metodei loadProducts() din HomeFragment.java pentru a rezolva problema
+
     private void loadProducts() {
         FirebaseFirestore.getInstance().collection("products")
                 .whereEqualTo("isAvailable", true)
@@ -163,6 +168,9 @@ public class HomeFragment extends Fragment {
                 .addOnSuccessListener(snapshot -> {
                     foodList.clear();
                     nonFoodList.clear();
+                    fullProductList.clear();
+
+                    String currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
                     AtomicInteger productsProcessed = new AtomicInteger(0);
                     int totalProducts = snapshot.size();
@@ -175,26 +183,51 @@ public class HomeFragment extends Fragment {
                     for (QueryDocumentSnapshot doc : snapshot) {
                         Product p = doc.toObject(Product.class);
                         String productId = doc.getId();
+                        p.setId(productId);
+
+                        if (p.getUserId() != null && p.getUserId().equals(currentUserId)) {
+                            if (productsProcessed.incrementAndGet() == totalProducts) {
+                                updateAdapters();
+                            }
+                            continue;
+                        }
 
                         FirebaseFirestore.getInstance().collection("transactions")
                                 .whereEqualTo("productId", productId)
-                                .whereIn("status", Arrays.asList("pending", "accepted","completed"))
+                                .whereIn("status", Arrays.asList("pending", "accepted", "completed"))
                                 .get()
                                 .addOnSuccessListener(transSnap -> {
                                     if (transSnap.isEmpty()) {
                                         if (p.getCategory() != null) {
                                             String cat = p.getCategory().toLowerCase().trim();
+
                                             if (cat.equals("food")) {
                                                 foodList.add(p);
-                                            } else if (cat.equals("nonfood") || cat.equals("non-food")) {
+                                                Log.d("ProductCategory", "Adăugat produs FOOD: " + p.getTitle());
+                                            } else if (cat.equals("NonFood") || cat.equals("non-food") || cat.contains("Non")) {
+                                                nonFoodList.add(p);
+                                                Log.d("ProductCategory", "Adăugat produs NON-FOOD: " + p.getTitle());
+                                            } else {
+                                                // Pentru cazul în care categoria nu este recunoscută
+                                                Log.w("ProductCategory", "Categorie necunoscută: " + cat + " pentru produsul: " + p.getTitle());
+                                                // Implicit îl adăugăm la non-food
                                                 nonFoodList.add(p);
                                             }
+
+                                            // Adăugăm la lista completă
+                                            fullProductList.add(p);
+                                        } else {
+                                            Log.w("ProductCategory", "Produsul nu are categorie: " + p.getTitle());
+                                            // Pentru produsele fără categorie, le adăugăm implicit la non-food
+                                            nonFoodList.add(p);
+                                            fullProductList.add(p);
                                         }
                                     } else {
                                         Log.d("loadProducts", "⛔ Produsul " + productId + " are tranzacții active");
                                     }
 
                                     if (productsProcessed.incrementAndGet() == totalProducts) {
+                                        Log.d("ProductCounts", "Produse încărcate: Food=" + foodList.size() + ", NonFood=" + nonFoodList.size());
                                         updateAdapters();
                                     }
                                 })
@@ -209,16 +242,39 @@ public class HomeFragment extends Fragment {
                 .addOnFailureListener(e -> Log.e("Firestore", "❌ Eroare la încărcare produse", e));
     }
 
+    // Îmbunătățim și metoda updateAdapters pentru a ne asigura că UI-ul este actualizat corect
     private void updateAdapters() {
         if (isAdded() && getActivity() != null) {
             getActivity().runOnUiThread(() -> {
-                foodAdapter.updateList(foodList);
-                nonFoodAdapter.updateList(nonFoodList);
+                // Verificăm dacă avem date pentru a evita probleme
+                if (foodAdapter != null) {
+                    foodAdapter.updateList(new ArrayList<>(foodList)); // Folosim o copie pentru a evita probleme de referință
+                }
+
+                if (nonFoodAdapter != null) {
+                    nonFoodAdapter.updateList(new ArrayList<>(nonFoodList));
+                }
+
+                // Actualizăm vizibilitatea RecyclerView-urilor în funcție de conținut
+                if (rvFood != null) {
+                    rvFood.setVisibility(foodList.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+
+                if (rvNonFood != null) {
+                    rvNonFood.setVisibility(nonFoodList.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+
                 Log.d("loadProducts", "✅ UI actualizat: food=" + foodList.size() + ", nonFood=" + nonFoodList.size());
             });
+        } else {
+            Log.e("HomeFragment", "Fragment nu mai este atașat la activitate");
         }
     }
 
+
+    public void refreshData() {
+        loadProducts();
+    }
     private void requestLocationPermission() {
         if (ActivityCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(requireActivity(),

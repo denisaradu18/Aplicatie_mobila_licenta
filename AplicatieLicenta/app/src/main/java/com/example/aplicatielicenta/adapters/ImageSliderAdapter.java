@@ -31,6 +31,10 @@ public class ImageSliderAdapter extends RecyclerView.Adapter<ImageSliderAdapter.
             Log.d(TAG, "Image " + i + ": " + imageUrls.get(i));
         }
     }
+    public List<String> getImageUrls() {
+        return imageUrls;
+    }
+
 
     @NonNull
     @Override

@@ -14,7 +14,90 @@ public class TransactionModel {
 
     private String initialMessage;
     private String requestedPickupTime;
+    private String productTitle;
+    private String productImageUrl;
+    private String otherUserId;
+    private String otherUsername;
+    private String lastMessage;
     public TransactionModel() {}
+
+    public TransactionModel(String transactionId, String buyerId, String sellerId, String productId, long timestamp, List<String> participants, String status, long lastMessageTimestamp, String initialMessage, String requestedPickupTime, String productTitle, String productImageUrl, String otherUserId, String otherUsername, String lastMessage) {
+        this.transactionId = transactionId;
+        this.buyerId = buyerId;
+        this.sellerId = sellerId;
+        this.productId = productId;
+        this.timestamp = timestamp;
+        this.participants = participants;
+        this.status = status;
+        this.lastMessageTimestamp = lastMessageTimestamp;
+        this.initialMessage = initialMessage;
+        this.requestedPickupTime = requestedPickupTime;
+        this.productTitle = productTitle;
+        this.productImageUrl = productImageUrl;
+        this.otherUserId = otherUserId;
+        this.otherUsername = otherUsername;
+        this.lastMessage = lastMessage;
+    }
+
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
+    }
+
+    public void setBuyerId(String buyerId) {
+        this.buyerId = buyerId;
+    }
+
+    public void setSellerId(String sellerId) {
+        this.sellerId = sellerId;
+    }
+
+    public void setProductId(String productId) {
+        this.productId = productId;
+    }
+
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public String getProductTitle() {
+        return productTitle;
+    }
+
+    public void setProductTitle(String productTitle) {
+        this.productTitle = productTitle;
+    }
+
+    public String getProductImageUrl() {
+        return productImageUrl;
+    }
+
+    public void setProductImageUrl(String productImageUrl) {
+        this.productImageUrl = productImageUrl;
+    }
+
+    public String getOtherUserId() {
+        return otherUserId;
+    }
+
+    public void setOtherUserId(String otherUserId) {
+        this.otherUserId = otherUserId;
+    }
+
+    public String getOtherUsername() {
+        return otherUsername;
+    }
+
+    public void setOtherUsername(String otherUsername) {
+        this.otherUsername = otherUsername;
+    }
+
+    public String getLastMessage() {
+        return lastMessage;
+    }
+
+    public void setLastMessage(String lastMessage) {
+        this.lastMessage = lastMessage;
+    }
 
     public TransactionModel(String transactionId, String buyerId, String sellerId, String productId, long timestamp, List<String> participants, String status, long lastMessageTimestamp) {
         this.transactionId = transactionId;

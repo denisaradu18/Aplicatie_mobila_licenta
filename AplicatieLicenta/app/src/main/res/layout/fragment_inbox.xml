@@ -4,12 +4,25 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <com.facebook.shimmer.ShimmerFrameLayout
+        android:id="@+id/shimmerLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="visible">
+
+        <!-- Ce arătăm când încărcăm -->
+        <include layout="@layout/layout_shimmer_inbox" />
+
+    </com.facebook.shimmer.ShimmerFrameLayout>
+
     <TextView
         android:id="@+id/emptyInboxText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Nu ai mesaje încă."
         android:textSize="18sp"
+        android:textColor="@android:color/darker_gray"
+        android:gravity="center"
         android:layout_centerInParent="true"
         android:visibility="gone"/>
 
@@ -17,5 +30,6 @@
         android:id="@+id/inboxRecyclerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="8dp"/>
+        android:padding="8dp"
+        android:visibility="gone" />
 </RelativeLayout>

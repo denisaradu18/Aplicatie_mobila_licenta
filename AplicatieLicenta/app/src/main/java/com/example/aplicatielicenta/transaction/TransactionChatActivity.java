@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.ChatAdapter;
+import com.example.aplicatielicenta.models.BadgeManager;
 import com.example.aplicatielicenta.models.MessageModel;
 import com.example.aplicatielicenta.models.Product;
 import com.example.aplicatielicenta.models.TransactionModel;
@@ -361,12 +362,15 @@ public class TransactionChatActivity extends AppCompatActivity {
                             .addOnSuccessListener(unused -> {
                                 Toast.makeText(this, "Transaction completed!", Toast.LENGTH_SHORT).show();
                                 completeTransactionButton.setVisibility(View.GONE);
-
+                                BadgeManager.getInstance(getApplicationContext()).incrementSuccessfulTrades();
+                                if (currentUserId.equals(transaction.getSellerId())) {
+                                    BadgeManager.getInstance(getApplicationContext()).incrementSharedPosts();
+                                }
                                 // Create feedback notifications for both users
                                 createFeedbackNotification(transaction.getBuyerId(), "buyer");
                                 createFeedbackNotification(transaction.getSellerId(), "seller");
 
-                                // Send notification to buyer about completed transaction
+
                                 Map<String, Object> notification = new HashMap<>();
                                 notification.put("title", "Transaction Completed");
                                 notification.put("message", "The seller has marked your transaction as completed");

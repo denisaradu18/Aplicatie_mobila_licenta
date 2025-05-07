@@ -29,6 +29,19 @@
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
         <activity
+            android:name=".admin.AdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".main.BadgesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".main.ImpactActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AplicatieLicenta" />
+        <activity
+            android:name=".main.UserProfileActivity"
+            android:exported="false" />
+        <activity
             android:name=".notification.NotificationActivity"
             android:exported="false" />
         <activity

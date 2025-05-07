@@ -25,6 +25,7 @@ import com.example.aplicatielicenta.main.MainActivity;
 import com.example.aplicatielicenta.R;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -147,8 +148,28 @@ public class LoginActivity extends AppCompatActivity {
                         mainHandler.post(() -> {
                             showLoading(false);
                             if (task.isSuccessful()) {
-                                Toast.makeText(LoginActivity.this, "Login Successful", Toast.LENGTH_SHORT).show();
-                                goToMainActivity();
+                                FirebaseUser user = auth.getCurrentUser();
+                                if (user != null) {
+                                    FirebaseFirestore.getInstance()
+                                            .collection("users")
+                                            .document(user.getUid())
+                                            .get()
+                                            .addOnSuccessListener(documentSnapshot -> {
+                                                Boolean isAdmin = documentSnapshot.getBoolean("isAdmin");
+                                                if (Boolean.TRUE.equals(isAdmin)) {
+                                                    // User este admin ➜ mergem la AdminActivity
+                                                    Intent intent = new Intent(LoginActivity.this, com.example.aplicatielicenta.admin.AdminActivity.class);
+                                                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                                    startActivity(intent);
+                                                } else {
+                                                    // User normal ➜ mergem la MainActivity
+                                                    goToMainActivity();
+                                                }
+                                            })
+                                            .addOnFailureListener(e -> {
+                                                Toast.makeText(LoginActivity.this, "Could not check user role.", Toast.LENGTH_SHORT).show();
+                                            });
+                                }
                             } else {
                                 String errorMessage = "Login Failed";
                                 if (task.getException() != null) {

@@ -6,12 +6,16 @@
     android:layout_height="match_parent"
     android:background="@color/background"
     android:fillViewport="true"
-    android:padding="16dp">
+    android:padding="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <!-- Toolbar -->
         <include
             layout="@layout/toolbar_custom"
             android:id="@+id/include_toolbar" />
@@ -20,9 +24,9 @@
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="24dp"
-            android:layout_marginBottom="16dp">
+            android:layout_marginTop="16dp"
+            app:cardElevation="4dp"
+            app:cardCornerRadius="24dp">
 
             <EditText
                 android:id="@+id/search_bar"
@@ -39,12 +43,18 @@
         </androidx.cardview.widget.CardView>
 
         <!-- Filter Chips -->
-        <LinearLayout
+        <!-- Filter Chips - DESIGN MODERN -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_horizontal"
-            android:layout_marginBottom="16dp">
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:gravity="center"
+            app:chipSpacing="8dp"
+
+            app:singleSelection="true"
+            app:selectionRequired="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/btn_all"
@@ -52,12 +62,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="All"
+                app:chipCornerRadius="50dp"
                 app:chipStrokeColor="@color/green"
-                app:chipStrokeWidth="1dp"
+                app:chipStrokeWidth="2dp"
                 app:chipBackgroundColor="@color/white"
-                android:textColor="@color/green"
-                app:chipCornerRadius="16dp"
-                android:layout_marginEnd="8dp" />
+                android:textColor="@color/green" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/btn_food"
@@ -65,12 +74,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Food"
+                app:chipCornerRadius="50dp"
                 app:chipStrokeColor="@color/green"
-                app:chipStrokeWidth="1dp"
+                app:chipStrokeWidth="2dp"
                 app:chipBackgroundColor="@color/white"
-                android:textColor="@color/green"
-                app:chipCornerRadius="16dp"
-                android:layout_marginEnd="8dp" />
+                android:textColor="@color/green" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/btn_non_food"
@@ -78,75 +86,49 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Non-Food"
+                app:chipCornerRadius="50dp"
                 app:chipStrokeColor="@color/green"
-                app:chipStrokeWidth="1dp"
+                app:chipStrokeWidth="2dp"
                 app:chipBackgroundColor="@color/white"
-                android:textColor="@color/green"
-                app:chipCornerRadius="16dp" />
-        </LinearLayout>
+                android:textColor="@color/green" />
+        </com.google.android.material.chip.ChipGroup>
 
-        <!-- New food listings title -->
-        <LinearLayout
+        <!-- New Food Listings -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
+            android:text="New food listings"
+            android:textColor="@color/textPrimary"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:layout_marginTop="12dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="New food listings"
-                android:textStyle="bold"
-                android:textColor="@color/textPrimary" />
-
-            <TextView
-                android:id="@+id/btn_food_all"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="All →"
-                android:textColor="@color/green" />
-        </LinearLayout>
-
-        <!-- Food Recycler -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_food"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:paddingBottom="16dp" />
+            android:overScrollMode="always"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp"
+            android:scrollbars="horizontal" />
 
-        <!-- New non-food listings title -->
-        <LinearLayout
+        <!-- New Non-Food Listings -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
+            android:text="New non-food listings"
+            android:textColor="@color/textPrimary"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:layout_marginTop="8dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="New non-food listings"
-                android:textStyle="bold"
-                android:textColor="@color/textPrimary" />
-
-            <TextView
-                android:id="@+id/btn_non_food_all"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="All →"
-                android:textColor="@color/green" />
-        </LinearLayout>
-
-        <!-- Non-Food Recycler -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_non_food"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:paddingBottom="32dp" />
+            android:overScrollMode="always"
+            android:paddingTop="8dp"
+            android:paddingBottom="32dp"
+            android:scrollbars="horizontal" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

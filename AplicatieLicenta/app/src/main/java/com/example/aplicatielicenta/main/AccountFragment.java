@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.auth.LoginActivity;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -23,7 +24,6 @@ public class AccountFragment extends Fragment {
     private Button btnMyListings, btnFavorites;
 
     public AccountFragment() {
-        // Constructor gol necesar pentru Fragment
     }
 
     @Override
@@ -70,6 +70,16 @@ public class AccountFragment extends Fragment {
             auth.signOut();
             startActivity(new Intent(getActivity(), LoginActivity.class));
             requireActivity().finish();
+        });
+        Button btnViewImpact = view.findViewById(R.id.btn_view_impact);
+        btnViewImpact.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), com.example.aplicatielicenta.main.ImpactActivity.class);
+            startActivity(intent);
+        });
+        MaterialButton btnBadges = view.findViewById(R.id.btn_badges);
+        btnBadges.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), BadgesActivity.class);
+            startActivity(intent);
         });
 
         return view;

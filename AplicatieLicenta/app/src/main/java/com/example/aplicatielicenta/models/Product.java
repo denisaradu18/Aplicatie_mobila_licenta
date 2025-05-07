@@ -2,8 +2,12 @@ package com.example.aplicatielicenta.models;
 
 import com.google.firebase.Timestamp;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class Product {
     private String id;
@@ -24,13 +28,17 @@ public class Product {
 
     private String imageUrl;
 
-    private boolean isAvailable;
+    private Boolean isAvailable;
+    private String mainCategory;
+    private String subcategory;
 
 
 
     public Product() {
         this.imageUrls = new ArrayList<>();
+        this.isAvailable = true; // default true
     }
+
     public Product(String id, String title, String description, String expirationDate,
                    String pickupTimes, String pickupInstructions, String category,
                    double latitude, double longitude, List<String> imageUrls, String username) {
@@ -83,13 +91,28 @@ public class Product {
         this.imageUrls = imageUrls != null ? imageUrls : new ArrayList<>();
         this.userId = userId;
     }
-    public boolean isAvailable() {
-        return isAvailable;
-    }
-    public void setAvailable(boolean available) {
-        isAvailable = available;
+
+    public boolean isExpired() {
+        if (expirationDate == null || expirationDate.isEmpty()) return false;
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+            Date expDate = sdf.parse(expirationDate);
+            return expDate != null && expDate.before(new Date());
+        } catch (ParseException e) {
+            return false;
+        }
     }
 
+    public boolean isAvailable() {
+        // produsul este disponibil doar dacă:
+        // - e marcat ca disponibil
+        // - NU a expirat
+        return Boolean.TRUE.equals(this.isAvailable) && !isExpired();
+    }
+
+    public void setIsAvailable(Boolean isAvailable) {
+        this.isAvailable = isAvailable;
+    }
     public String getId() {
         return id;
     }
@@ -126,7 +149,11 @@ public class Product {
         return pickupTimes;
     }
 
+    public String getMainCategory() { return mainCategory; }
+    public void setMainCategory(String mainCategory) { this.mainCategory = mainCategory; }
 
+    public String getSubcategory() { return subcategory; }
+    public void setSubcategory(String subcategory) { this.subcategory = subcategory; }
 
 
     public void setPickupTimes(String pickupTimes) {

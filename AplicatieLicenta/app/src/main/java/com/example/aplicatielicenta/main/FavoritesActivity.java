@@ -147,10 +147,10 @@ public class FavoritesActivity extends AppCompatActivity {
                                     if (productSnapshot.exists()) {
                                         Product product = productSnapshot.toObject(Product.class);
                                         if (product != null) {
-                                            // Adăugăm produsul în lista temporară
                                             tempProductList.add(product);
                                         }
-                                    } else {
+                                    }
+                                    else {
                                         // Produsul nu mai există, marcăm favoritul pentru ștergere
                                         deleteExpiredFavorite(productId);
                                     }
