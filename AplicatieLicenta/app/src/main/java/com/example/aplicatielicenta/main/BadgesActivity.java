@@ -11,24 +11,29 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.BadgeAdapter;
+import com.example.aplicatielicenta.adapters.BadgeCategoryAdapter;
 import com.example.aplicatielicenta.models.Badge;
 import com.example.aplicatielicenta.models.BadgeManager;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.OnBadgeClickListener {
 
     private RecyclerView recyclerViewBadges;
-    private BadgeAdapter badgeAdapter;
+    private BadgeCategoryAdapter categoryAdapter;
     private List<Badge> badgeList;
     private ProgressBar progressBarBadges;
     private TextView tvBadgeCount;
     String instruction;
+    private Map<String, List<Badge>> badgesByCategory;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,14 +46,15 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
         tvBadgeCount = findViewById(R.id.badgeCountText);
 
         // Setup RecyclerView
-        recyclerViewBadges.setLayoutManager(new GridLayoutManager(this, 2));
+        recyclerViewBadges.setLayoutManager(new LinearLayoutManager(this));
 
-        // Initialize badge list
+        // Initialize badge list and group by category
         initializeBadges();
+        groupBadgesByCategory();
 
         // Create and set adapter
-        badgeAdapter = new BadgeAdapter(this, badgeList, this);
-        recyclerViewBadges.setAdapter(badgeAdapter);
+        categoryAdapter = new BadgeCategoryAdapter(this, badgesByCategory, this);
+        recyclerViewBadges.setAdapter(categoryAdapter);
 
         // Update badge progress
         updateBadgeProgress();
@@ -56,6 +62,18 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
 
     private void initializeBadges() {
         badgeList = BadgeManager.getInstance(this).getAllBadges();
+    }
+
+    private void groupBadgesByCategory() {
+        badgesByCategory = new HashMap<>();
+
+        for (Badge badge : badgeList) {
+            String category = badge.getCategory();
+            if (!badgesByCategory.containsKey(category)) {
+                badgesByCategory.put(category, new ArrayList<>());
+            }
+            badgesByCategory.get(category).add(badge);
+        }
     }
 
     private void updateBadgeProgress() {
@@ -182,7 +200,7 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
                 }
 
                 // Update UI
-                badgeAdapter.notifyDataSetChanged();
+                categoryAdapter.updateData();
                 updateBadgeProgress();
                 break;
             }

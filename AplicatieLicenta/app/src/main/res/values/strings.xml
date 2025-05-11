@@ -40,26 +40,6 @@
     <string name="post_label">Post</string>
     <string name="add_new_item">Adaugă element nou</string>
 
-    <string-array name="spinner_days_options">
-        <item>1 </item>
-        <item>2 </item>
-        <item>3 </item>
-        <item>4 </item>
-        <item>5 </item>
-        <item>6 </item>
-        <item>7 </item>
-        <item>14 </item>
-        <item>30 </item>
-    </string-array>
-
-    <string-array name="quantity_options">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-        <item>5+</item>
-    </string-array>
-
     <string name="avatar">User avatar</string>
     <string name="search_hint">Search for products nearby...</string>
     <string name="location_detecting">Detecting location...</string>
@@ -148,19 +128,4 @@
     <string name="badge_count">%1$d/%2$d badges</string>
     <string name="your_badges">Your Badges</string>
     <string name="earned">Earned</string>
-
-    <string-array name="post_statuses">
-        <item>All</item>
-        <item>Active</item>
-        <item>Inactive</item>
-    </string-array>
-
-    <string-array name="product_categories">
-        <item>All</item>
-        <item>Food</item>
-        <item>Non-Food</item>
-        <item>Clothes</item>
-        <item>Electronics</item>
-        <item>Other</item>
-    </string-array>
 </resources>

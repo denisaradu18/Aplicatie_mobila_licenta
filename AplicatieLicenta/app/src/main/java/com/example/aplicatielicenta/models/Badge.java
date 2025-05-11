@@ -10,6 +10,7 @@ public class Badge implements Serializable {
     private int progress;
     private int maxProgress;
     private int iconResource;
+    private String category;
 
     public Badge() {
         // Empty constructor for Firebase
@@ -23,6 +24,33 @@ public class Badge implements Serializable {
         this.progress = progress;
         this.maxProgress = maxProgress;
         this.iconResource = iconResource;
+        this.category = getCategoryFromId(id);
+    }
+
+    public Badge(String id, String title, String description, boolean isEarned, int progress, int maxProgress, int iconResource, String category) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.isEarned = isEarned;
+        this.progress = progress;
+        this.maxProgress = maxProgress;
+        this.iconResource = iconResource;
+        this.category = category;
+    }
+
+    private String getCategoryFromId(String id) {
+        if (id.equals("recycler") || id.equals("eco_hero") || id.equals("zero_waste")) {
+            return "Sustainability";
+        } else if (id.equals("sharer") || id.equals("loved") || id.equals("trusted") || id.equals("community_leader")) {
+            return "Community";
+        } else if (id.equals("streak") || id.equals("super_streak")) {
+            return "Activity";
+        } else if (id.equals("impact") || id.equals("topuser") || id.equals("food_saver")) {
+            return "Impact";
+        } else if (id.equals("early_bird")) {
+            return "Special";
+        }
+        return "Other";
     }
 
     public String getId() {
@@ -79,6 +107,14 @@ public class Badge implements Serializable {
 
     public void setIconResource(int iconResource) {
         this.iconResource = iconResource;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public int getProgressPercent() {

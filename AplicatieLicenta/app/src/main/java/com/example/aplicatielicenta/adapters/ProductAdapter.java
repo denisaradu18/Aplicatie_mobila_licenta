@@ -141,9 +141,9 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             holder.itemView.setScaleY(1f);
         }, 150);
 
-
         if (product.getUserId() != null && product.getUserId().equals(currentUserId)) {
-            holder.editButton.setVisibility(View.VISIBLE); // 👁️ Arată butonul doar owner-ului
+            holder.editButton.setVisibility(View.VISIBLE);
+            holder.favoriteButton.setVisibility(View.GONE);
             holder.editButton.setOnClickListener(v -> {
                 Intent intent = new Intent(v.getContext(), EditProductActivity.class);
                 intent.putExtra("PRODUCT_ID", product.getId());
@@ -256,16 +256,17 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             v.getContext().startActivity(intent);
         });
         if (isInactiveMode) {
-            // Stil vizual: opacitate redusă și text roșu
             holder.itemView.setAlpha(0.5f);
-            holder.favoriteButton.setVisibility(View.GONE); // ascunde favorite
-            holder.editButton.setVisibility(View.GONE); // sau lasă-l dacă vrei să editeze
+            if (product.getUserId() == null || !product.getUserId().equals(currentUserId)) {
+                holder.favoriteButton.setVisibility(View.GONE);
+            }
+            holder.editButton.setVisibility(View.GONE);
 
-            // Adaugă badge sau text
             holder.usernameTextView.setText("Inactiv / Vândut");
             holder.distanceTextView.setText("Indisponibil");
+        } else {
+            holder.usernameTextView.setText("Posted by: " + product.getUsername());
         }
-        holder.usernameTextView.setText("Posted by: " + product.getUsername());
         holder.usernameTextView.setOnClickListener(v -> {
             Intent intent = new Intent(v.getContext(), UserProfileActivity.class);
             intent.putExtra("USER_ID", product.getUserId());

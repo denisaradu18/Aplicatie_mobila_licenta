@@ -41,18 +41,45 @@
                 android:hint="Email"
                 android:drawablePadding="8dp"
                 android:textColor="@color/black"/>
-            <EditText
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:id="@+id/login_password"
-                android:layout_marginTop="40dp"
-                android:padding="8dp"
-                android:hint="Password"
-                android:drawablePadding="8dp"
-                android:textColor="@color/black"
-                android:inputType="textPassword" />
 
-            <!-- Add ProgressBar above the login button -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp">
+
+                <EditText
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:id="@+id/login_password"
+                    android:padding="8dp"
+                    android:hint="Password"
+                    android:drawablePadding="8dp"
+                    android:textColor="@color/black"
+                    android:inputType="textPassword" />
+
+                <ImageButton
+                    android:id="@+id/password_toggle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_alignEnd="@id/login_password"
+                    android:layout_alignTop="@id/login_password"
+                    android:layout_marginTop="3dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@android:drawable/ic_menu_view"
+                    android:padding="8dp"
+                    android:contentDescription="Toggle password visibility" />
+            </RelativeLayout>
+
+            <TextView
+                android:id="@+id/forgot_password"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Forgot Password?"
+                android:layout_gravity="end"
+                android:textColor="@color/black"
+                android:padding="8dp"
+                android:textSize="14sp" />
+
             <ProgressBar
                 android:id="@+id/login_progress"
                 android:layout_width="wrap_content"

@@ -7,6 +7,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,8 +27,11 @@ public class SignupActivity extends AppCompatActivity {
     private static final String TAG = "SignupActivity";
 
     private EditText etUsername, etEmail, etPassword;
+    private EditText etConfirmPassword;
     private Button btnSignup;
     private TextView loginRedirect;
+    private ImageButton passwordToggle;
+    private ImageButton confirmPasswordToggle;
     private ProgressBar progressBar;
 
     private FirebaseAuth auth;
@@ -41,19 +45,51 @@ public class SignupActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        // Legăm elementele UI folosind ID-urile din XML
         etUsername = findViewById(R.id.et_username);
         etEmail = findViewById(R.id.signup_email);
         etPassword = findViewById(R.id.signup_password);
+        etConfirmPassword = findViewById(R.id.signup_confirm_password);
         btnSignup = findViewById(R.id.signup_button);
         loginRedirect = findViewById(R.id.loginRedirecting);
-
+        progressBar = findViewById(R.id.signup_progress);
+        passwordToggle = findViewById(R.id.password_toggle_signup);
+        confirmPasswordToggle = findViewById(R.id.confirm_password_toggle);
 
         if (progressBar == null) {
             Log.w(TAG, "ProgressBar not found in layout. Add a ProgressBar with id 'signup_progress'");
         } else {
             progressBar.setVisibility(View.GONE);
         }
+
+        // Set up password visibility toggling
+        passwordToggle.setOnClickListener(v -> {
+            if (etPassword.getInputType() == (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
+                // Show password
+                etPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+                passwordToggle.setImageResource(android.R.drawable.ic_menu_delete);
+            } else {
+                // Hide password
+                etPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                passwordToggle.setImageResource(android.R.drawable.ic_menu_view);
+            }
+            // Maintain cursor position
+            etPassword.setSelection(etPassword.getText().length());
+        });
+
+        // Set up confirm password visibility toggling
+        confirmPasswordToggle.setOnClickListener(v -> {
+            if (etConfirmPassword.getInputType() == (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
+                // Show password
+                etConfirmPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+                confirmPasswordToggle.setImageResource(android.R.drawable.ic_menu_delete);
+            } else {
+                // Hide password
+                etConfirmPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                confirmPasswordToggle.setImageResource(android.R.drawable.ic_menu_view);
+            }
+            // Maintain cursor position
+            etConfirmPassword.setSelection(etConfirmPassword.getText().length());
+        });
 
         btnSignup.setOnClickListener(v -> registerUser());
 
@@ -68,6 +104,7 @@ public class SignupActivity extends AppCompatActivity {
         String username = etUsername.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
+        String confirmPassword = etConfirmPassword.getText().toString().trim();
 
         if (TextUtils.isEmpty(username)) {
             etUsername.setError("Username cannot be empty");
@@ -89,8 +126,18 @@ public class SignupActivity extends AppCompatActivity {
             return;
         }
 
+        if (TextUtils.isEmpty(confirmPassword)) {
+            etConfirmPassword.setError("Please confirm your password");
+            return;
+        }
+
+        if (!password.equals(confirmPassword)) {
+            etConfirmPassword.setError("Passwords do not match");
+            return;
+        }
+
         showLoading(true);
-        btnSignup.setEnabled(false); // Dezactivăm butonul pentru a preveni click-uri multiple
+        btnSignup.setEnabled(false);
 
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(task -> {

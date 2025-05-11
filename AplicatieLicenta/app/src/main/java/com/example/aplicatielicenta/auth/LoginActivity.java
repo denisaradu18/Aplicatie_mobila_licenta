@@ -11,11 +11,13 @@ import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -35,6 +37,8 @@ public class LoginActivity extends AppCompatActivity {
     private EditText loginEmail, loginPassword;
     private Button loginButton;
     private TextView signupRedirecting;
+    private TextView tvForgotPassword;
+    private ImageButton passwordToggle;
     private ProgressBar progressBar;
     private ExecutorService executor;
     private Handler mainHandler;
@@ -64,6 +68,8 @@ public class LoginActivity extends AppCompatActivity {
         loginPassword = findViewById(R.id.login_password);
         loginButton = findViewById(R.id.login_button);
         signupRedirecting = findViewById(R.id.signup_Redirecting);
+        tvForgotPassword = findViewById(R.id.forgot_password);
+        passwordToggle = findViewById(R.id.password_toggle);
         progressBar = findViewById(R.id.login_progress);
 
         if (progressBar != null) {
@@ -74,6 +80,17 @@ public class LoginActivity extends AppCompatActivity {
         if (currentUser != null) {
             goToMainActivity();
         }
+
+        passwordToggle.setOnClickListener(v -> {
+            if (loginPassword.getInputType() == (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
+                loginPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+                passwordToggle.setImageResource(android.R.drawable.ic_menu_delete);
+            } else {
+                loginPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                passwordToggle.setImageResource(android.R.drawable.ic_menu_view);
+            }
+            loginPassword.setSelection(loginPassword.getText().length());
+        });
 
         loginButton.setOnClickListener(v -> {
             String email = loginEmail.getText().toString().trim();
@@ -103,8 +120,11 @@ public class LoginActivity extends AppCompatActivity {
             startActivity(new Intent(LoginActivity.this, SignupActivity.class));
             finish();
         });
-    }
 
+        tvForgotPassword.setOnClickListener(v -> {
+            showPasswordResetDialog();
+        });
+    }
 
     private boolean validateInput(String email, String pass) {
         if (email.isEmpty()) {
@@ -192,14 +212,70 @@ public class LoginActivity extends AppCompatActivity {
 
     private void goToMainActivity() {
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); // 🔹 Curăță stiva activităților
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
 
+    private void showPasswordResetDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Reset Password");
+
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_password_reset, null);
+        EditText emailInput = dialogView.findViewById(R.id.et_reset_email);
+        Button btnReset = dialogView.findViewById(R.id.btn_reset);
+        Button btnCancel = dialogView.findViewById(R.id.btn_cancel);
+
+        if (loginEmail.getText() != null && !loginEmail.getText().toString().isEmpty()) {
+            emailInput.setText(loginEmail.getText().toString());
+        }
+
+        builder.setView(dialogView);
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        btnReset.setOnClickListener(v -> {
+            String email = emailInput.getText().toString().trim();
+
+            if (email.isEmpty()) {
+                emailInput.setError("Please enter your email");
+                return;
+            }
+
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                emailInput.setError("Please enter a valid email");
+                return;
+            }
+
+            dialog.dismiss();
+            resetPassword(email);
+        });
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+    }
+
+    private void resetPassword(String email) {
+        showLoading(true);
+
+        auth.sendPasswordResetEmail(email)
+                .addOnCompleteListener(task -> {
+                    showLoading(false);
+                    if (task.isSuccessful()) {
+                        Toast.makeText(LoginActivity.this, "Password reset email sent to " + email, Toast.LENGTH_LONG).show();
+                    } else {
+                        String errorMessage = "Failed to send reset email";
+                        if (task.getException() != null) {
+                            errorMessage += ": " + task.getException().getMessage();
+                        }
+                        Toast.makeText(LoginActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
     @Override
     protected void onDestroy() {
-        timeoutHandler.removeCallbacksAndMessages(null); // 🔹 Evităm memory leaks
+        timeoutHandler.removeCallbacksAndMessages(null);
         if (executor != null && !executor.isShutdown()) {
             executor.shutdown();
         }

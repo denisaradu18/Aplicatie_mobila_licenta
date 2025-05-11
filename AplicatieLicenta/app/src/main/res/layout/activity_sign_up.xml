@@ -49,25 +49,78 @@
                 android:hint="Email"
                 android:drawablePadding="8dp"
                 android:textColor="@color/black"/>
-            <EditText
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:id="@+id/signup_password"
-                android:layout_marginTop="40dp"
-                android:padding="8dp"
-                android:hint="Password"
-                android:drawablePadding="8dp"
-                android:textColor="@color/black"/>
 
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp">
+
+                <EditText
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:id="@+id/signup_password"
+                    android:padding="8dp"
+                    android:hint="Password"
+                    android:drawablePadding="8dp"
+                    android:textColor="@color/black"
+                    android:inputType="textPassword" />
+
+                <ImageButton
+                    android:id="@+id/password_toggle_signup"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_alignEnd="@id/signup_password"
+                    android:layout_alignTop="@id/signup_password"
+                    android:layout_marginTop="3dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@android:drawable/ic_menu_view"
+                    android:padding="8dp"
+                    android:contentDescription="Toggle password visibility" />
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp">
+
+                <EditText
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:id="@+id/signup_confirm_password"
+                    android:padding="8dp"
+                    android:hint="Confirm Password"
+                    android:drawablePadding="8dp"
+                    android:textColor="@color/black"
+                    android:inputType="textPassword" />
+
+                <ImageButton
+                    android:id="@+id/confirm_password_toggle"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_alignEnd="@id/signup_confirm_password"
+                    android:layout_alignTop="@id/signup_confirm_password"
+                    android:layout_marginTop="3dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@android:drawable/ic_menu_view"
+                    android:padding="8dp"
+                    android:contentDescription="Toggle password visibility" />
+            </RelativeLayout>
+
+            <ProgressBar
+                android:id="@+id/signup_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:visibility="gone" />
 
             <Button
-               android:layout_width="match_parent"
-               android:layout_height="60dp"
-               android:text="Sign Up"
-               android:id="@+id/signup_button"
-               android:textSize="18sp"
-               android:layout_marginTop="30dp"
-               app:cornerRadius="20dp"/>
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Sign Up"
+                android:id="@+id/signup_button"
+                android:textSize="18sp"
+                android:layout_marginTop="30dp"
+                app:cornerRadius="20dp" />
 
             <TextView
                 android:layout_width="wrap_content"
