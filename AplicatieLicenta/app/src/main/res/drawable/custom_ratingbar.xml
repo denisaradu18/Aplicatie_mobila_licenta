@@ -1,0 +1,15 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Stele goale (fundal) -->
+    <item android:id="@android:id/background"
+        android:drawable="@drawable/ic_star_border" />
+
+    <!-- Stele parțial completate (pentru 0.5, 1.5 etc) -->
+    <item android:id="@android:id/secondaryProgress"
+        android:drawable="@drawable/star_half" />
+
+    <!-- Stele complet colorate -->
+    <item android:id="@android:id/progress"
+        android:drawable="@drawable/ic_star_filled" />
+
+</layer-list>

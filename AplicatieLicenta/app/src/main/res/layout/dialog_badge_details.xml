@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="24dp"
-    android:background="@drawable/rounded_card_background">
+    android:background="@color/eco_card">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,21 +18,22 @@
             android:id="@+id/fl_badge_background"
             android:layout_width="72dp"
             android:layout_height="72dp"
-            android:background="#E8F5E9">
+            android:background="@color/eco_secondary">
 
             <ImageView
                 android:id="@+id/iv_badge_icon"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_gravity="center" />
+                android:layout_gravity="center"
+                android:contentDescription="Badge Icon" />
         </FrameLayout>
 
         <LinearLayout
+            android:layout_marginStart="16dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:layout_marginStart="16dp">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tv_badge_title"
@@ -39,7 +42,7 @@
                 android:text="Badge Title"
                 android:textSize="20sp"
                 android:textStyle="bold"
-                android:textColor="#1A1A1A" />
+                android:textColor="@color/eco_text_primary" />
 
             <TextView
                 android:id="@+id/tv_badge_status"
@@ -47,12 +50,10 @@
                 android:layout_height="wrap_content"
                 android:text="Earned"
                 android:textSize="14sp"
-                android:textColor="#2E7D32"
-                android:background="#E8F5E9"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
+                android:textColor="@color/eco_primary"
+                android:background="@drawable/rounded_badge_bg"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
                 android:layout_marginTop="4dp" />
         </LinearLayout>
     </LinearLayout>
@@ -60,9 +61,8 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#E0E0E0"
-        android:layout_marginTop="16dp"
-        android:layout_marginBottom="16dp" />
+        android:background="@color/eco_divider"
+        android:layout_marginVertical="16dp" />
 
     <TextView
         android:layout_width="match_parent"
@@ -70,7 +70,7 @@
         android:text="Description"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:textColor="#1A1A1A" />
+        android:textColor="@color/eco_text_primary" />
 
     <TextView
         android:id="@+id/tv_badge_description"
@@ -78,7 +78,7 @@
         android:layout_height="wrap_content"
         android:text="This is a detailed description of what this badge means and how to earn it."
         android:textSize="14sp"
-        android:textColor="#666666"
+        android:textColor="@color/eco_text_secondary"
         android:layout_marginTop="8dp" />
 
     <LinearLayout
@@ -94,7 +94,7 @@
             android:text="Your Progress"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="#1A1A1A" />
+            android:textColor="@color/eco_text_primary" />
 
         <ProgressBar
             android:id="@+id/pb_badge_progress"
@@ -102,8 +102,9 @@
             android:layout_width="match_parent"
             android:layout_height="8dp"
             android:layout_marginTop="8dp"
+            android:progressTint="@color/eco_primary"
             android:progress="60"
-            android:progressTint="#4CAF50" />
+            android:indeterminate="false" />
 
         <TextView
             android:id="@+id/tv_progress_text"
@@ -111,7 +112,7 @@
             android:layout_height="wrap_content"
             android:text="4/7 days"
             android:textSize="14sp"
-            android:textColor="#4CAF50"
+            android:textColor="@color/eco_primary"
             android:layout_marginTop="4dp"
             android:layout_gravity="end" />
     </LinearLayout>
@@ -123,7 +124,7 @@
         android:text="How to earn this badge:"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:textColor="#1A1A1A"
+        android:textColor="@color/eco_text_primary"
         android:layout_marginTop="16dp" />
 
     <TextView
@@ -132,15 +133,14 @@
         android:layout_height="wrap_content"
         android:text="Detailed instructions on how to earn this badge will appear here."
         android:textSize="14sp"
-        android:textColor="#666666"
+        android:textColor="@color/eco_text_secondary"
         android:layout_marginTop="8dp" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_close_dialog"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Close"
-        android:textColor="#FFFFFF"
-        android:backgroundTint="#4CAF50"
+        style="@style/Widget.EcoModern.Button"
         android:layout_marginTop="24dp" />
 </LinearLayout>

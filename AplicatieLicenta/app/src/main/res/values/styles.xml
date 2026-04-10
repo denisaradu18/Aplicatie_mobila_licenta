@@ -1,7 +1,341 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <style name="Widget.EcoModern.Button" parent="Widget.MaterialComponents.Button">
+        <item name="android:backgroundTint">@color/eco_primary</item>
+        <item name="android:textColor">@color/eco_text_primary</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Widget.EcoModern.CardView" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">@color/eco_card</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">4dp</item>
+    </style>
+
+    <style name="Widget.EcoModern.EditText" parent="Widget.MaterialComponents.TextInputEditText.OutlinedBox">
+        <item name="android:textColor">@color/eco_text_primary</item>
+        <item name="android:textColorHint">@color/eco_text_primary</item>
+    </style>
+
+    <style name="TextHintStyle" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textColor">@color/eco_text_secondary</item>
+    </style>
+
+    <style name="Widget.EcoModern.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/eco_card</item>
+        <item name="boxStrokeColor">@color/eco_primary</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="hintTextAppearance">@style/TextHintStyle</item>
+        <item name="hintTextColor">@color/eco_text_primary</item>
+    </style>
+
+    <style name="Widget.EcoModern.TextInputLayout.OutlinedBox" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/eco_card</item>
+        <item name="boxStrokeColor">@color/eco_primary</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="hintTextColor">@color/eco_text_primary</item>
+    </style>
+
+    <style name="NeutralButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/eco_secondary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="rippleColor">@color/eco_secondary</item>
+    </style>
+
+    <style name="PositiveButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:backgroundTint">@color/eco_primary</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <style name="NegativeButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:backgroundTint">@color/eco_error</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <style name="AlertDialogTheme" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="buttonBarPositiveButtonStyle">@style/AlertDialogButtonStyle</item>
+        <item name="buttonBarNegativeButtonStyle">@style/AlertDialogButtonStyle</item>
+        <item name="android:textColorPrimary">@color/eco_text_primary</item>
+        <item name="android:background">@color/eco_card</item>
+        <item name="colorSurface">@color/eco_card</item>
+        <item name="android:windowTitleStyle">@style/AlertDialogTitleStyle</item>
+    </style>
+
+    <style name="AlertDialogButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/eco_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="AlertDialogTitleStyle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textColor">@color/eco_text_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="DialogButtonStyle" parent="Widget.MaterialComponents.Button">
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:textColor">#000000</item>
+        <item name="android:backgroundTint">#FFFFFF</item>
+    </style>
+
+    <style name="AppSearchView" parent="Widget.AppCompat.SearchView">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textColorHint">@color/eco_neutral1</item>
+        <item name="android:background">@drawable/search_bar_background</item>
+        <item name="queryBackground">@android:color/transparent</item>
+        <item name="submitBackground">@android:color/transparent</item>
+        <item name="searchHintIcon">@null</item>
+        <item name="android:imeOptions">actionSearch</item>
+        <item name="iconifiedByDefault">false</item>
+    </style>
+
+    <style name="AdminSearchView" parent="AppSearchView">
+        <item name="android:background">@drawable/admin_search_background</item>
+        <item name="android:textColor">@color/eco_secondary</item>
+        <item name="android:textColorHint">@color/eco_secondary</item>
+        <item name="android:tint">@color/eco_secondary</item>
+        <item name="iconTint">@color/eco_secondary</item>
+    </style>
+
+    <style name="StatsTextView">
+        <item name="android:textColor">@color/eco_text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
     <style name="ShapeAppearanceOverlay.App.Corner" parent="">
-    <item name="cornerFamily">rounded</item>
-    <item name="cornerSize">16dp</item> <!-- sau ce vrei tu: 16dp = elegant -->
-</style>
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+    <style name="ShapeAppearanceOverlay.Custom.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="circleImageView" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Custom green calendar style -->
+    <style name="GreenCalendar" parent="ThemeOverlay.MaterialComponents.Light">
+        <item name="colorPrimary">@color/eco_primary</item>
+        <item name="colorPrimaryDark">@color/eco_primary_dark</item>
+        <item name="colorAccent">@color/eco_primary</item>
+        <item name="android:windowBackground">@drawable/custom_calendar_background</item>
+        <item name="android:textColorPrimary">#212121</item>
+        <item name="android:textColorSecondary">#212121</item>
+        <item name="buttonBarButtonStyle">@style/GreenCalendarButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/GreenCalendarButtonNegative</item>
+        <item name="buttonBarPositiveButtonStyle">@style/GreenCalendarButtonPositive</item>
+        <item name="colorControlHighlight">#1A4CAF50</item>
+        <item name="android:colorControlActivated">@color/eco_primary</item>
+        <item name="android:datePickerStyle">@style/GreenDatePicker</item>
+        <item name="materialCalendarStyle">@style/GreenMaterialCalendar</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+        <item name="android:windowIsFloating">true</item>
+    </style>
+
+    <style name="GreenMaterialCalendar" parent="@style/Widget.MaterialComponents.MaterialCalendar">
+        <item name="android:background">#FFFFFF</item>
+        <item name="backgroundTint">#FFFFFF</item>
+        <item name="android:textColorPrimary">#212121</item>
+    </style>
+
+    <style name="GreenCalendarHeaderToggleButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/eco_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="GreenDatePicker" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@color/eco_primary</item>
+        <item name="android:calendarTextColor">#212121</item>
+        <item name="android:dayOfWeekTextAppearance">@style/GreenCalendarDayText</item>
+        <item name="android:headerMonthTextAppearance">@style/GreenCalendarHeaderText</item>
+        <item name="android:dateTextAppearance">@style/GreenCalendarDateText</item>
+        <item name="android:backgroundTint">#FFFFFF</item>
+        <item name="android:selectableItemBackground">@drawable/calendar_day_background_selector
+        </item>
+        <item name="android:dayOfWeekBackground">#F5F5F5</item>
+    </style>
+
+    <style name="GreenCalendarDayText" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textColor">#212121</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="GreenCalendarDateText" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textColor">#212121</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="GreenCalendarHeaderText" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="GreenCalendarButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="backgroundTint">@color/eco_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <style name="GreenCalendarButtonPositive" parent="GreenCalendarButton">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="GreenCalendarButtonNegative" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:textColor">@color/eco_primary</item>
+        <item name="strokeColor">@color/eco_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+
+    <!-- Custom DatePicker Theme -->
+    <style name="CustomDatePickerDialog" parent="Theme.MaterialComponents.Light.Dialog">
+        <item name="colorPrimary">@color/eco_primary</item>
+        <item name="colorAccent">@color/eco_primary</item>
+        <item name="android:colorAccent">@color/eco_primary</item>
+        <item name="android:textColorPrimary">#212121</item>
+        <item name="android:background">@drawable/date_picker_background</item>
+        <item name="android:windowBackground">@drawable/date_picker_background</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="android:datePickerStyle">@style/CustomDatePicker</item>
+        <item name="materialCalendarStyle">@style/CustomCalendarStyle</item>
+        <item name="materialCalendarFullscreenTheme">@style/CustomDatePickerDialog</item>
+        <item name="buttonBarPositiveButtonStyle">@style/DatePositiveButtonStyle</item>
+        <item name="buttonBarNegativeButtonStyle">@style/DateNegativeButtonStyle</item>
+        <item name="buttonBarButtonStyle">@style/DateButton</item>
+        <item name="android:buttonBarButtonStyle">@style/DateButton</item>
+        <item name="android:windowMinWidthMajor">340dp</item>
+        <item name="android:windowMinWidthMinor">340dp</item>
+    </style>
+
+    <style name="CustomCalendarStyle" parent="Widget.MaterialComponents.MaterialCalendar">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+    <style name="CustomDatePicker" parent="android:Widget.Material.DatePicker">
+        <item name="android:headerBackground">@color/eco_primary</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:textColorPrimary">#212121</item>
+        <item name="android:calendarTextColor">#212121</item>
+        <item name="android:datePickerMode">calendar</item>
+        <item name="android:colorControlActivated">@color/eco_primary</item>
+        <item name="android:colorControlHighlight">#4D000000</item>
+        <item name="android:dayOfWeekBackground">@color/eco_primary_dark</item>
+        <item name="android:dayOfWeekTextAppearance">@style/DateTextAppearance</item>
+        <item name="android:headerMonthTextAppearance">@style/DateHeaderTextAppearance</item>
+    </style>
+
+    <style name="DateTextAppearance" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textColor">#212121</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="DateHeaderTextAppearance" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="android:textColor">#212121</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="DatePositiveButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/eco_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="rippleColor">#33000000</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <style name="DateNegativeButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">#757575</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="rippleColor">#33000000</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <style name="DateButton" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">#212121</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="rippleColor">#33000000</item>
+    </style>
+
+    <!-- Custom spinner style -->
+    <style name="Widget.App.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:textColor">@color/eco_text_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:background">@drawable/food_spinner_background</item>
+        <item name="android:popupBackground">@color/eco_card</item>
+        <item name="android:dropDownVerticalOffset">8dp</item>
+    </style>
+
+    <style name="SpinnerDropdownItem" parent="Widget.AppCompat.DropDownItem.Spinner">
+        <item name="android:textColor">@color/eco_text_primary</item>
+        <item name="android:background">@color/eco_card</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="RatingBarTheme" parent="Widget.AppCompat.RatingBar">
+        <item name="colorControlNormal">@color/eco_text_secondary</item>
+        <item name="colorControlActivated">@color/eco_primary</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:numStars">5</item>
+    </style>
+
 </resources>

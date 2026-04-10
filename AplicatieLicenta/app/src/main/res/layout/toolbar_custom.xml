@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardElevation="4dp"
-    app:cardCornerRadius="0dp"
-    android:layout_marginBottom="8dp"
-    android:background="@color/white">
+    android:layout_marginBottom="12dp"
+    app:cardElevation="6dp"
+    app:cardCornerRadius="16dp"
+    app:cardBackgroundColor="@color/eco_card">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,8 +15,6 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:padding="16dp">
-
-        <!-- Text info (greeting + location) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -29,7 +28,7 @@
                 android:text="Good morning, User"
                 android:textStyle="bold"
                 android:textSize="22sp"
-                android:textColor="@color/textPrimary" />
+                android:textColor="@color/eco_text_primary" />
 
             <TextView
                 android:id="@+id/tv_location"
@@ -37,20 +36,19 @@
                 android:layout_height="wrap_content"
                 android:text="Detecting location..."
                 android:textSize="14sp"
-                android:textColor="@color/textSecondary"
-                android:layout_marginTop="2dp" />
+                android:layout_marginTop="2dp"
+                android:textColor="@color/eco_text_secondary"
+                tools:text="Bucharest, Romania" />
         </LinearLayout>
-
-        <!-- Notification icon -->
         <ImageView
             android:id="@+id/iv_notification"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:padding="6dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="12dp"
+            android:padding="8dp"
             android:src="@drawable/ic_notification"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Notifications"
-            app:tint="@color/black" />
+            app:tint="@color/eco_green_light" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

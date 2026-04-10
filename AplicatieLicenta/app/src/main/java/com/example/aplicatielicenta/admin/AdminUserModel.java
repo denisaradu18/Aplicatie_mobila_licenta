@@ -9,7 +9,6 @@ public class AdminUserModel {
     private boolean isBanned;
 
     public AdminUserModel() {
-        // Firebase needs empty constructor
     }
 
     public AdminUserModel(String userId, String name, String email, String profileImageUrl, boolean isAdmin, boolean isBanned) {

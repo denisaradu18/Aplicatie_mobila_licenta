@@ -26,6 +26,8 @@ import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -73,17 +75,23 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
         if (holder.userNameTextView != null) {
             holder.userNameTextView.setText(transaction.getOtherUserName() != null
                     ? transaction.getOtherUserName()
-                    : "Utilizator necunoscut");
+                    : "Unknown user");
         }
 
         if (holder.roleTextView != null) {
-            holder.roleTextView.setText(transaction.isUserBuyer() ? "Cumpărător" : "Vânzător");
+            holder.roleTextView.setText(transaction.isUserBuyer() ? "Buyer" : "Seller");
         }
 
+        final HashSet<String> FAKE_MESSAGES = new HashSet<>(Arrays.asList(
+        ));
+
         if (holder.lastMessageTextView != null) {
-            holder.lastMessageTextView.setText(transaction.getLastMessage() != null
-                    ? transaction.getLastMessage()
-                    : "Nici un mesaj");
+            String msg = transaction.getLastMessage();
+            if (msg == null || msg.trim().isEmpty() || FAKE_MESSAGES.contains(msg.trim())) {
+                holder.lastMessageTextView.setText("Tap to see the messages");
+            } else {
+                holder.lastMessageTextView.setText(msg);
+            }
         }
 
         if (holder.timestampTextView != null) {
@@ -104,7 +112,7 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
                         .load(transaction.getProduct().getImageUrls().get(0))
                         .placeholder(R.drawable.placeholder_image)
                         .error(R.drawable.placeholder_image)
-                        .transition(withCrossFade())  // <--- adaugă tranziție de crossfade
+                        .transition(withCrossFade())
                         .into(holder.productImageView);
 
             } else {
@@ -125,8 +133,6 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
 
             });
         }
-
-        // Unread messages handling
         if (holder.unreadBadge != null) {
             if (transaction.isHasUnread() || transaction.getUnreadCount() > 0) {
                 holder.lastMessageTextView.setTypeface(null, Typeface.BOLD);
@@ -137,13 +143,12 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
                     holder.unreadBadge.setText(String.valueOf(transaction.getUnreadCount()));
                 }
 
-                // ➡️ Aici adăugăm pulsarea:
                 Animation pulseAnimation = AnimationUtils.loadAnimation(context, R.anim.pulse);
                 holder.unreadBadge.startAnimation(pulseAnimation);
             } else {
                 holder.lastMessageTextView.setTypeface(null, Typeface.NORMAL);
                 holder.timestampTextView.setTypeface(null, Typeface.NORMAL);
-                holder.unreadBadge.clearAnimation();  // important să oprești când nu mai are unread
+                holder.unreadBadge.clearAnimation();
                 holder.unreadBadge.setVisibility(View.GONE);
             }
         }
@@ -151,7 +156,6 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
         holder.itemView.setOnClickListener(v -> {
             String status = transaction.getTransaction().getStatus();
             if ("pending".equals(status) && !transaction.isUserBuyer()) {
-                // Seller viewing pending transaction - prompt to go to notifications
                 new AlertDialog.Builder(context)
                         .setTitle("Pending Request")
                         .setMessage("This transaction is pending your approval. Check your notifications to accept or decline.")
@@ -163,14 +167,12 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
                         .show();
             }
             else if ("pending".equals(status) && transaction.isUserBuyer()) {
-                // Buyer viewing their own pending transaction
                 Toast.makeText(context, "Waiting for seller to accept your request", Toast.LENGTH_SHORT).show();
             }
             else if ("declined".equals(status)) {
                 Toast.makeText(context, "This transaction has been declined", Toast.LENGTH_SHORT).show();
             }
             else {
-                // For accepted or completed transactions, open the chat
                 listener.onTransactionClick(transaction);
             }
         });
@@ -188,7 +190,6 @@ public class TransactionsAdapter extends RecyclerView.Adapter<TransactionsAdapte
 
         public TransactionViewHolder(@NonNull View itemView) {
             super(itemView);
-            // Add null checks during view finding
             productImageView = itemView.findViewById(R.id.productImageView);
             productNameTextView = itemView.findViewById(R.id.productNameTextView);
             userNameTextView = itemView.findViewById(R.id.userNameTextView);

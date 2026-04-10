@@ -7,16 +7,19 @@ import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -25,24 +28,41 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.aplicatielicenta.main.MainActivity;
 import com.example.aplicatielicenta.R;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.SignInButton;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.tasks.Task;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class LoginActivity extends AppCompatActivity {
+    private static final String TAG = "LoginActivity";
+
     private FirebaseAuth auth;
-    private EditText loginEmail, loginPassword;
+    private TextInputEditText loginEmail, loginPassword;
     private Button loginButton;
+    private SignInButton googleSignInButton;
     private TextView signupRedirecting;
     private TextView tvForgotPassword;
-    private ImageButton passwordToggle;
     private ProgressBar progressBar;
     private ExecutorService executor;
     private Handler mainHandler;
     private Handler timeoutHandler;
+    private ActivityResultLauncher<Intent> googleSignInLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,40 +77,38 @@ public class LoginActivity extends AppCompatActivity {
         });
 
         auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() != null) {
-            auth.signOut();
-        }
+        auth.signOut();
+        GoogleSignIn.getClient(this,
+                        new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build())
+                .signOut();
+
         executor = Executors.newSingleThreadExecutor();
         mainHandler = new Handler(Looper.getMainLooper());
         timeoutHandler = new Handler(Looper.getMainLooper());
 
+        googleSignInLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        handleSignInResult(result.getData());
+                    } else {
+                        showLoading(false);
+                        Toast.makeText(LoginActivity.this, "Google sign in was canceled", Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+
         loginEmail = findViewById(R.id.login_email);
         loginPassword = findViewById(R.id.login_password);
         loginButton = findViewById(R.id.login_button);
+        googleSignInButton = findViewById(R.id.google_sign_in_button);
         signupRedirecting = findViewById(R.id.signup_Redirecting);
         tvForgotPassword = findViewById(R.id.forgot_password);
-        passwordToggle = findViewById(R.id.password_toggle);
         progressBar = findViewById(R.id.login_progress);
 
         if (progressBar != null) {
             progressBar.setVisibility(View.GONE);
         }
-
-        FirebaseUser currentUser = auth.getCurrentUser();
-        if (currentUser != null) {
-            goToMainActivity();
-        }
-
-        passwordToggle.setOnClickListener(v -> {
-            if (loginPassword.getInputType() == (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
-                loginPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-                passwordToggle.setImageResource(android.R.drawable.ic_menu_delete);
-            } else {
-                loginPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                passwordToggle.setImageResource(android.R.drawable.ic_menu_view);
-            }
-            loginPassword.setSelection(loginPassword.getText().length());
-        });
 
         loginButton.setOnClickListener(v -> {
             String email = loginEmail.getText().toString().trim();
@@ -114,6 +132,16 @@ public class LoginActivity extends AppCompatActivity {
                 }
             }, 15000);
             performLogin(email, pass);
+        });
+
+        googleSignInButton.setOnClickListener(v -> {
+            if (!isNetworkAvailable()) {
+                Toast.makeText(LoginActivity.this, "No internet connection. Please check your network settings.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            showLoading(true);
+            signInWithGoogle();
         });
 
         signupRedirecting.setOnClickListener(v -> {
@@ -163,32 +191,14 @@ public class LoginActivity extends AppCompatActivity {
         executor.execute(() -> {
             auth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(task -> {
-                        timeoutHandler.removeCallbacksAndMessages(null); // 🔹 Anulează timeout-ul
+                        timeoutHandler.removeCallbacksAndMessages(null);
 
                         mainHandler.post(() -> {
                             showLoading(false);
                             if (task.isSuccessful()) {
                                 FirebaseUser user = auth.getCurrentUser();
                                 if (user != null) {
-                                    FirebaseFirestore.getInstance()
-                                            .collection("users")
-                                            .document(user.getUid())
-                                            .get()
-                                            .addOnSuccessListener(documentSnapshot -> {
-                                                Boolean isAdmin = documentSnapshot.getBoolean("isAdmin");
-                                                if (Boolean.TRUE.equals(isAdmin)) {
-                                                    // User este admin ➜ mergem la AdminActivity
-                                                    Intent intent = new Intent(LoginActivity.this, com.example.aplicatielicenta.admin.AdminActivity.class);
-                                                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                                                    startActivity(intent);
-                                                } else {
-                                                    // User normal ➜ mergem la MainActivity
-                                                    goToMainActivity();
-                                                }
-                                            })
-                                            .addOnFailureListener(e -> {
-                                                Toast.makeText(LoginActivity.this, "Could not check user role.", Toast.LENGTH_SHORT).show();
-                                            });
+                                    checkUserRoleAndRedirect(user);
                                 }
                             } else {
                                 String errorMessage = "Login Failed";
@@ -202,12 +212,117 @@ public class LoginActivity extends AppCompatActivity {
         });
     }
 
+    private void signInWithGoogle() {
+        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(getString(R.string.default_web_client_id))
+                .requestEmail()
+                .build();
+
+        GoogleSignInClient googleSignInClient = GoogleSignIn.getClient(this, gso);
+        Intent signInIntent = googleSignInClient.getSignInIntent();
+        googleSignInLauncher.launch(signInIntent);
+    }
+
+    private void handleSignInResult(Intent data) {
+        Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
+        try {
+            GoogleSignInAccount account = task.getResult(ApiException.class);
+            Log.d(TAG, "firebaseAuthWithGoogle: success");
+            firebaseAuthWithGoogle(account.getIdToken());
+        } catch (ApiException e) {
+            Log.w(TAG, "Google sign in failed", e);
+            showLoading(false);
+            Toast.makeText(LoginActivity.this, "Google sign in failed: " + e.getStatusCode(),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void firebaseAuthWithGoogle(String idToken) {
+        AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
+        auth.signInWithCredential(credential)
+                .addOnCompleteListener(this, task -> {
+                    showLoading(false);
+                    if (task.isSuccessful()) {
+                        Log.d(TAG, "signInWithCredential:success");
+                        FirebaseUser user = auth.getCurrentUser();
+                        checkUserInFirestore(user);
+                    } else {
+                        Log.w(TAG, "signInWithCredential:failure", task.getException());
+                        Toast.makeText(LoginActivity.this, "Authentication Failed: " +
+                                        (task.getException() != null ? task.getException().getMessage() : "Unknown error"),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void checkUserInFirestore(FirebaseUser user) {
+        if (user == null) return;
+
+        FirebaseFirestore.getInstance().collection("users").document(user.getUid())
+                .get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        DocumentSnapshot document = task.getResult();
+                        if (document.exists()) {
+                            checkUserRoleAndRedirect(user);
+                        } else {
+                            createUserProfileInFirestore(user);
+                        }
+                    } else {
+                        Log.w(TAG, "Error checking user in Firestore", task.getException());
+                        goToMainActivity();
+                    }
+                });
+    }
+
+    private void createUserProfileInFirestore(FirebaseUser user) {
+        Map<String, Object> userData = new HashMap<>();
+        userData.put("email", user.getEmail());
+        userData.put("displayName", user.getDisplayName());
+        if (user.getPhotoUrl() != null) {
+            userData.put("photoUrl", user.getPhotoUrl().toString());
+        }
+        userData.put("isAdmin", false); // Default to non-admin
+        userData.put("createdAt", System.currentTimeMillis());
+
+        FirebaseFirestore.getInstance().collection("users").document(user.getUid())
+                .set(userData)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "User profile created for " + user.getEmail());
+                    goToMainActivity();
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "Error creating user profile", e);
+                    goToMainActivity();
+                });
+    }
 
     private void showLoading(boolean isLoading) {
         if (progressBar != null) {
             progressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
         }
         loginButton.setEnabled(!isLoading);
+        googleSignInButton.setEnabled(!isLoading);
+    }
+
+    private void checkUserRoleAndRedirect(FirebaseUser user) {
+        FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(user.getUid())
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    Boolean isAdmin = documentSnapshot.getBoolean("isAdmin");
+                    if (Boolean.TRUE.equals(isAdmin)) {
+                        Intent intent = new Intent(LoginActivity.this, com.example.aplicatielicenta.admin.AdminActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
+                    } else {
+                        goToMainActivity();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    goToMainActivity();
+                });
     }
 
     private void goToMainActivity() {
@@ -222,7 +337,7 @@ public class LoginActivity extends AppCompatActivity {
         builder.setTitle("Reset Password");
 
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_password_reset, null);
-        EditText emailInput = dialogView.findViewById(R.id.et_reset_email);
+        TextInputEditText emailInput = dialogView.findViewById(R.id.et_reset_email);
         Button btnReset = dialogView.findViewById(R.id.btn_reset);
         Button btnCancel = dialogView.findViewById(R.id.btn_cancel);
 
@@ -275,7 +390,12 @@ public class LoginActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        timeoutHandler.removeCallbacksAndMessages(null);
+        if (timeoutHandler != null) {
+            timeoutHandler.removeCallbacksAndMessages(null);
+        }
+        if (mainHandler != null) {
+            mainHandler.removeCallbacksAndMessages(null);
+        }
         if (executor != null && !executor.isShutdown()) {
             executor.shutdown();
         }

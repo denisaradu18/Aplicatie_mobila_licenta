@@ -7,8 +7,9 @@
     android:layout_margin="8dp"
     app:cardCornerRadius="16dp"
     app:cardElevation="4dp"
-    app:strokeColor="@color/gray"
-    app:strokeWidth="1dp">
+    app:strokeColor="@color/eco_green_light"
+    app:strokeWidth="1dp"
+    app:cardBackgroundColor="@color/eco_card">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +17,6 @@
         android:orientation="horizontal"
         android:padding="16dp"
         android:gravity="center_vertical">
-
         <ImageView
             android:id="@+id/panel_icon"
             android:layout_width="40dp"
@@ -24,7 +24,7 @@
             android:src="@drawable/ic_chart"
             android:contentDescription="@string/panel_icon"
             android:layout_marginEnd="16dp"
-            app:tint="@color/primary" />
+            app:tint="@color/eco_primary" />
 
         <TextView
             android:id="@+id/panel_title"
@@ -32,15 +32,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Panel Title"
-            android:textColor="@android:color/black"
+            android:textColor="@color/eco_text_primary"
             android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:src="@drawable/ic_arrow_back"
+            android:src="@drawable/ic_arrow_back_green"
             android:contentDescription="@string/go_forward"
-            app:tint="@android:color/darker_gray" />
+            app:tint="@color/eco_text_secondary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

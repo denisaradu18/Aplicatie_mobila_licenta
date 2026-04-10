@@ -17,7 +17,9 @@ public class Product {
     private String pickupTimes;
     private String pickupInstructions;
     private String expirationDate;
-    private String category;
+    private String categoryType;
+    private String mainCategory;
+    private String subcategory;
     private double latitude;
     private double longitude;
     private List<String> imageUrls;
@@ -25,22 +27,19 @@ public class Product {
     private String quantity;
     private String listForDays;
     private com.google.firebase.Timestamp postedAt;
-
-    private String imageUrl;
-
     private Boolean isAvailable;
-    private String mainCategory;
-    private String subcategory;
-
-
+    private double carbonSaved;
+    private double waterSaved;
+    private double energySaved;
 
     public Product() {
         this.imageUrls = new ArrayList<>();
-        this.isAvailable = true; // default true
+        this.isAvailable = true;
     }
 
     public Product(String id, String title, String description, String expirationDate,
-                   String pickupTimes, String pickupInstructions, String category,
+                   String pickupTimes, String pickupInstructions,
+                   String categoryType, String mainCategory, String subcategory,
                    double latitude, double longitude, List<String> imageUrls, String username) {
         this.id = id;
         this.title = title;
@@ -48,7 +47,9 @@ public class Product {
         this.expirationDate = expirationDate;
         this.pickupTimes = pickupTimes;
         this.pickupInstructions = pickupInstructions;
-        this.category = category;
+        this.categoryType = categoryType;
+        this.mainCategory = mainCategory;
+        this.subcategory = subcategory;
         this.latitude = latitude;
         this.longitude = longitude;
         this.imageUrls = imageUrls != null ? imageUrls : new ArrayList<>();
@@ -56,28 +57,11 @@ public class Product {
         this.userId = null;
     }
 
-    public Product(String id, String title, String description, String username, String pickupTimes, String pickupInstructions, String expirationDate, String category, double latitude, double longitude, List<String> imageUrls, String userId, String quantity, String listForDays, Timestamp postedAt) {
-        this.id = id;
-        this.title = title;
-        this.description = description;
-        this.username = username;
-        this.pickupTimes = pickupTimes;
-        this.pickupInstructions = pickupInstructions;
-        this.expirationDate = expirationDate;
-        this.category = category;
-        this.latitude = latitude;
-        this.longitude = longitude;
-        this.imageUrls = imageUrls;
-        this.userId = userId;
-        this.quantity = quantity;
-        this.listForDays = listForDays;
-        this.postedAt = postedAt;
-    }
-
     public Product(String id, String title, String description, String username,
                    String pickupTimes, String pickupInstructions, String expirationDate,
-                   String category, double latitude, double longitude,
-                   List<String> imageUrls, String userId) {
+                   String categoryType, String mainCategory, String subcategory,
+                   double latitude, double longitude, List<String> imageUrls,
+                   String userId, String quantity, String listForDays, Timestamp postedAt) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -85,11 +69,16 @@ public class Product {
         this.pickupTimes = pickupTimes;
         this.pickupInstructions = pickupInstructions;
         this.expirationDate = expirationDate;
-        this.category = category;
+        this.categoryType = categoryType;
+        this.mainCategory = mainCategory;
+        this.subcategory = subcategory;
         this.latitude = latitude;
         this.longitude = longitude;
         this.imageUrls = imageUrls != null ? imageUrls : new ArrayList<>();
         this.userId = userId;
+        this.quantity = quantity;
+        this.listForDays = listForDays;
+        this.postedAt = postedAt;
     }
 
     public boolean isExpired() {
@@ -103,16 +92,42 @@ public class Product {
         }
     }
 
+    public boolean isListingExpired() {
+        if (postedAt == null || listForDays == null || listForDays.isEmpty()) {
+            return false;
+        }
+
+        try {
+            String[] parts = listForDays.split(" ");
+            if (parts.length == 0) return false;
+            if (listForDays.toLowerCase().contains("permanent")) {
+                return false;
+            }
+
+            int daysListed = Integer.parseInt(parts[0]);
+
+            Date postedDate = postedAt.toDate();
+            Date currentDate = new Date();
+            long listingPeriodMillis = daysListed * 24 * 60 * 60 * 1000L;
+            Date listingExpirationDate = new Date(postedDate.getTime() + listingPeriodMillis);
+
+            return currentDate.after(listingExpirationDate);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public boolean isAvailable() {
-        // produsul este disponibil doar dacă:
-        // - e marcat ca disponibil
-        // - NU a expirat
-        return Boolean.TRUE.equals(this.isAvailable) && !isExpired();
+        return Boolean.TRUE.equals(this.isAvailable) && !isExpired() && !isListingExpired();
+    }
+    public Boolean getIsAvailable() {
+        return isAvailable;
     }
 
     public void setIsAvailable(Boolean isAvailable) {
         this.isAvailable = isAvailable;
     }
+
     public String getId() {
         return id;
     }
@@ -149,23 +164,10 @@ public class Product {
         return pickupTimes;
     }
 
-    public String getMainCategory() { return mainCategory; }
-    public void setMainCategory(String mainCategory) { this.mainCategory = mainCategory; }
-
-    public String getSubcategory() { return subcategory; }
-    public void setSubcategory(String subcategory) { this.subcategory = subcategory; }
-
-
     public void setPickupTimes(String pickupTimes) {
         this.pickupTimes = pickupTimes;
     }
-    public String getImageUrl() {
-        return imageUrl;
-    }
 
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
-    }
     public String getPickupInstructions() {
         return pickupInstructions;
     }
@@ -182,12 +184,28 @@ public class Product {
         this.expirationDate = expirationDate;
     }
 
-    public String getCategory() {
-        return category;
+    public String getCategoryType() {
+        return categoryType;
     }
 
-    public void setCategory(String category) {
-        this.category = category;
+    public void setCategoryType(String categoryType) {
+        this.categoryType = categoryType;
+    }
+
+    public String getMainCategory() {
+        return mainCategory;
+    }
+
+    public void setMainCategory(String mainCategory) {
+        this.mainCategory = mainCategory;
+    }
+
+    public String getSubcategory() {
+        return subcategory;
+    }
+
+    public void setSubcategory(String subcategory) {
+        this.subcategory = subcategory;
     }
 
     public double getLatitude() {
@@ -214,7 +232,26 @@ public class Product {
         this.imageUrls = imageUrls != null ? imageUrls : new ArrayList<>();
     }
 
-    // Fix: Add a method to add a single image URL
+    public String getImageUrl() {
+        if (imageUrls != null && !imageUrls.isEmpty()) {
+            return imageUrls.get(0);
+        }
+        return null;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        if (this.imageUrls == null) {
+            this.imageUrls = new ArrayList<>();
+        }
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            if (this.imageUrls.isEmpty()) {
+                this.imageUrls.add(imageUrl);
+            } else {
+                this.imageUrls.set(0, imageUrl);
+            }
+        }
+    }
+
     public void addImageUrl(String imageUrl) {
         if (this.imageUrls == null) {
             this.imageUrls = new ArrayList<>();
@@ -254,5 +291,37 @@ public class Product {
 
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+
+    public double getCarbonSaved() {
+        return carbonSaved;
+    }
+
+    public void setCarbonSaved(double carbonSaved) {
+        this.carbonSaved = carbonSaved;
+    }
+
+    public double getWaterSaved() {
+        return waterSaved;
+    }
+
+    public void setWaterSaved(double waterSaved) {
+        this.waterSaved = waterSaved;
+    }
+
+    public double getEnergySaved() {
+        return energySaved;
+    }
+
+    public void setEnergySaved(double energySaved) {
+        this.energySaved = energySaved;
+    }
+
+    public String getCategory() {
+        return categoryType;
+    }
+
+    public void setCategory(String category) {
+        this.categoryType = category;
     }
 }

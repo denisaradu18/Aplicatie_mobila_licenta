@@ -26,6 +26,15 @@ public class AdminUsersFragment extends Fragment {
     private FirebaseFirestore db;
     private AdminUserAdapter adapter;
     private List<AdminUserModel> userList;
+    private List<AdminUserModel> originalUserList;
+
+    // Filter state
+    private boolean showRegularUsers = true;
+    private boolean showAdminUsers = true;
+    private boolean showActiveUsers = true;
+    private boolean showBannedUsers = true;
+    private String sortBy = "name";
+    private String currentQuery = "";
 
     public AdminUsersFragment() {}
 
@@ -41,6 +50,7 @@ public class AdminUsersFragment extends Fragment {
 
         db = FirebaseFirestore.getInstance();
         userList = new ArrayList<>();
+        originalUserList = new ArrayList<>();
 
         setupRecyclerView();
         setupSearch();
@@ -59,36 +69,146 @@ public class AdminUsersFragment extends Fragment {
         binding.searchViewUsers.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
-                filterUsers(query);
+                currentQuery = query.toLowerCase();
+                applyFilters();
                 return true;
             }
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                filterUsers(newText);
+                currentQuery = newText.toLowerCase();
+                applyFilters();
                 return true;
             }
         });
+
+        View searchPlate = binding.searchViewUsers.findViewById(androidx.appcompat.R.id.search_src_text);
+        if (searchPlate != null && searchPlate instanceof android.widget.TextView) {
+            android.widget.TextView searchText = (android.widget.TextView) searchPlate;
+            searchText.setTextColor(getContext().getColor(com.example.aplicatielicenta.R.color.eco_secondary));
+            searchText.setHintTextColor(getContext().getColor(com.example.aplicatielicenta.R.color.eco_secondary));
+        }
+
+        binding.btnFilterUsers.setOnClickListener(v -> {
+            boolean isVisible = binding.filterPanelUsers.getVisibility() == View.VISIBLE;
+            binding.filterPanelUsers.setVisibility(isVisible ? View.GONE : View.VISIBLE);
+            binding.btnFilterUsers.animate()
+                    .rotation(isVisible ? 0 : 180)
+                    .setDuration(300)
+                    .start();
+        });
+        setupFilterChips();
+    }
+
+    private void setupFilterChips() {
+        binding.chipRegularUsers.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            showRegularUsers = isChecked;
+            applyFilters();
+            Log.d("AdminUsersFragment", "Regular users filter: " + isChecked);
+        });
+
+        binding.chipAdminUsers.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            showAdminUsers = isChecked;
+            applyFilters();
+            Log.d("AdminUsersFragment", "Admin users filter: " + isChecked);
+        });
+
+        binding.chipActiveUsers.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            showActiveUsers = isChecked;
+            applyFilters();
+            Log.d("AdminUsersFragment", "Active users filter: " + isChecked);
+        });
+
+        binding.chipBannedUsers.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            showBannedUsers = isChecked;
+            applyFilters();
+            Log.d("AdminUsersFragment", "Banned users filter: " + isChecked);
+        });
+
+        binding.chipGroupUserSort.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == com.example.aplicatielicenta.R.id.chip_sort_name) {
+                sortBy = "name";
+                Log.d("AdminUsersFragment", "Sort by name");
+            } else if (checkedId == com.example.aplicatielicenta.R.id.chip_sort_email) {
+                sortBy = "email";
+                Log.d("AdminUsersFragment", "Sort by email");
+            }
+            applyFilters();
+        });
+        binding.chipRegularUsers.setChecked(true);
+        binding.chipAdminUsers.setChecked(true);
+        binding.chipActiveUsers.setChecked(true);
+        binding.chipBannedUsers.setChecked(true);
+        binding.chipSortName.setChecked(true);
     }
 
     private void setupSwipeRefresh() {
         binding.swipeRefreshUsers.setOnRefreshListener(this::loadUsers);
     }
 
-    private void filterUsers(String query) {
-        List<AdminUserModel> filtered = new ArrayList<>();
-        for (AdminUserModel user : userList) {
-            if (user.getName().toLowerCase().contains(query.toLowerCase()) ||
-                    user.getEmail().toLowerCase().contains(query.toLowerCase())) {
-                filtered.add(user);
+    private void applyFilters() {
+        if (originalUserList == null || originalUserList.isEmpty()) {
+            Log.d("AdminUsersFragment", "Cannot apply filters: original list is empty");
+            return;
+        }
+
+        Log.d("AdminUsersFragment", "Applying filters to " + originalUserList.size() + " users" +
+                " [Regular: " + showRegularUsers +
+                ", Admin: " + showAdminUsers +
+                ", Active: " + showActiveUsers +
+                ", Banned: " + showBannedUsers +
+                ", Query: " + currentQuery +
+                ", SortBy: " + sortBy + "]");
+
+        List<AdminUserModel> filteredList = new ArrayList<>();
+
+        for (AdminUserModel user : originalUserList) {
+            boolean typeMatch = (showRegularUsers && !user.isAdmin()) ||
+                    (showAdminUsers && user.isAdmin());
+
+            boolean statusMatch = (showActiveUsers && !user.isBanned()) ||
+                    (showBannedUsers && user.isBanned());
+
+            boolean queryMatch = currentQuery.isEmpty() ||
+                    (user.getName() != null && user.getName().toLowerCase().contains(currentQuery)) ||
+                    (user.getEmail() != null && user.getEmail().toLowerCase().contains(currentQuery));
+
+            if (typeMatch && statusMatch && queryMatch) {
+                filteredList.add(user);
             }
         }
-        adapter.updateList(filtered);
+
+        if (sortBy.equals("name")) {
+            filteredList.sort((u1, u2) -> {
+                String name1 = u1.getName() != null ? u1.getName() : "";
+                String name2 = u2.getName() != null ? u2.getName() : "";
+                return name1.compareToIgnoreCase(name2);
+            });
+        } else if (sortBy.equals("email")) {
+            filteredList.sort((u1, u2) -> {
+                String email1 = u1.getEmail() != null ? u1.getEmail() : "";
+                String email2 = u2.getEmail() != null ? u2.getEmail() : "";
+                return email1.compareToIgnoreCase(email2);
+            });
+        }
+
+        userList.clear();
+        userList.addAll(filteredList);
+        adapter.notifyDataSetChanged();
+        updateCounters();
+
+        Log.d("AdminUsersFragment", "Filter applied: " + filteredList.size() + " users match filters");
+    }
+
+    private void filterUsers(String query) {
+        currentQuery = query.toLowerCase();
+        applyFilters();
     }
 
     private void loadUsers() {
         binding.progressBarUsers.setVisibility(View.VISIBLE);
         userList.clear();
+        originalUserList = new ArrayList<>();
 
         db.collection("users").get().addOnCompleteListener(task -> {
             binding.progressBarUsers.setVisibility(View.GONE);
@@ -106,10 +226,9 @@ public class AdminUsersFragment extends Fragment {
                             (Boolean) data.getOrDefault("isAdmin", false),
                             (Boolean) data.getOrDefault("isBanned", false)
                     );
-                    userList.add(user);
+                    originalUserList.add(user);
                 }
-                adapter.updateList(userList);
-                updateCounters();
+                applyFilters();
             } else {
                 Toast.makeText(getContext(), "Failed to load users", Toast.LENGTH_SHORT).show();
             }
@@ -155,6 +274,7 @@ public class AdminUsersFragment extends Fragment {
                 .delete()
                 .addOnSuccessListener(aVoid -> {
                     userList.remove(user);
+                    originalUserList.remove(user);
                     adapter.updateList(userList);
                     updateCounters();
                     Toast.makeText(getContext(), "User deleted", Toast.LENGTH_SHORT).show();

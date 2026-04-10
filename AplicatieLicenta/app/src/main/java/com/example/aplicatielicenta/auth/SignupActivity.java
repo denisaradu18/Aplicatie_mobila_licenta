@@ -4,10 +4,10 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -30,8 +30,6 @@ public class SignupActivity extends AppCompatActivity {
     private EditText etConfirmPassword;
     private Button btnSignup;
     private TextView loginRedirect;
-    private ImageButton passwordToggle;
-    private ImageButton confirmPasswordToggle;
     private ProgressBar progressBar;
 
     private FirebaseAuth auth;
@@ -52,48 +50,15 @@ public class SignupActivity extends AppCompatActivity {
         btnSignup = findViewById(R.id.signup_button);
         loginRedirect = findViewById(R.id.loginRedirecting);
         progressBar = findViewById(R.id.signup_progress);
-        passwordToggle = findViewById(R.id.password_toggle_signup);
-        confirmPasswordToggle = findViewById(R.id.confirm_password_toggle);
 
         if (progressBar == null) {
-            Log.w(TAG, "ProgressBar not found in layout. Add a ProgressBar with id 'signup_progress'");
+            Log.w(TAG, "ProgressBar not found");
         } else {
             progressBar.setVisibility(View.GONE);
         }
 
-        // Set up password visibility toggling
-        passwordToggle.setOnClickListener(v -> {
-            if (etPassword.getInputType() == (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
-                // Show password
-                etPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-                passwordToggle.setImageResource(android.R.drawable.ic_menu_delete);
-            } else {
-                // Hide password
-                etPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                passwordToggle.setImageResource(android.R.drawable.ic_menu_view);
-            }
-            // Maintain cursor position
-            etPassword.setSelection(etPassword.getText().length());
-        });
-
-        // Set up confirm password visibility toggling
-        confirmPasswordToggle.setOnClickListener(v -> {
-            if (etConfirmPassword.getInputType() == (android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)) {
-                // Show password
-                etConfirmPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-                confirmPasswordToggle.setImageResource(android.R.drawable.ic_menu_delete);
-            } else {
-                // Hide password
-                etConfirmPassword.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                confirmPasswordToggle.setImageResource(android.R.drawable.ic_menu_view);
-            }
-            // Maintain cursor position
-            etConfirmPassword.setSelection(etConfirmPassword.getText().length());
-        });
-
         btnSignup.setOnClickListener(v -> registerUser());
 
-        // Redirecționare către Login dacă utilizatorul are deja un cont
         loginRedirect.setOnClickListener(v -> {
             startActivity(new Intent(SignupActivity.this, LoginActivity.class));
             finish();
@@ -113,6 +78,11 @@ public class SignupActivity extends AppCompatActivity {
 
         if (TextUtils.isEmpty(email)) {
             etEmail.setError("Email cannot be empty");
+            return;
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            etEmail.setError("Please enter a valid email address");
             return;
         }
 
@@ -146,25 +116,23 @@ public class SignupActivity extends AppCompatActivity {
                             String userId = auth.getCurrentUser().getUid();
                             Log.d(TAG, "User registered with ID: " + userId);
 
-                            // Creăm obiectul user pentru Firestore
+
                             Map<String, Object> user = new HashMap<>();
                             user.put("username", username);
                             user.put("email", email);
                             user.put("userId", userId);
 
-                            // Salvăm utilizatorul în Firestore
+
                             db.collection("users").document(userId)
                                     .set(user)
                                     .addOnSuccessListener(aVoid -> {
                                         showLoading(false);
                                         Toast.makeText(SignupActivity.this, "User registered successfully!", Toast.LENGTH_SHORT).show();
 
-                                        // Navigăm către MainActivity
                                         Intent intent = new Intent(SignupActivity.this, MainActivity.class);
                                         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                                         startActivity(intent);
 
-                                        // Important: Trebuie să închizi SignupActivity
                                         finish();
                                     })
                                     .addOnFailureListener(e -> {
@@ -199,7 +167,7 @@ public class SignupActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        // Asigurăm-ne că nu există referințe care pot cauza memory leaks
+
         super.onDestroy();
     }
 }

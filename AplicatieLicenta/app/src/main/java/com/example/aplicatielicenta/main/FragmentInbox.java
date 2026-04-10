@@ -6,6 +6,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -21,7 +22,6 @@ import com.example.aplicatielicenta.models.Product;
 import com.example.aplicatielicenta.models.TransactionModel;
 import com.example.aplicatielicenta.models.TransactionWithDetails;
 import com.example.aplicatielicenta.transaction.TransactionUtils;
-import com.facebook.shimmer.ShimmerFrameLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.*;
 
@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class FragmentInbox extends Fragment {
 
@@ -39,10 +40,10 @@ public class FragmentInbox extends Fragment {
     private TextView emptyInboxText;
     private TransactionsAdapter adapter;
     private List<TransactionWithDetails> transactionsList;
-    private ShimmerFrameLayout shimmerLayout;
+    private ProgressBar progressBar;
 
     private Map<String, Boolean> loadedTransactionIds;
-    private final ExecutorService executorService = Executors.newSingleThreadExecutor(); // simplificat
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     private FirebaseFirestore db;
     private FirebaseAuth auth;
@@ -59,7 +60,7 @@ public class FragmentInbox extends Fragment {
 
         inboxRecyclerView = view.findViewById(R.id.inboxRecyclerView);
         emptyInboxText = view.findViewById(R.id.emptyInboxText);
-        shimmerLayout = view.findViewById(R.id.shimmerLayout);
+        progressBar = view.findViewById(R.id.shimmerLayout);
 
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
@@ -110,10 +111,10 @@ public class FragmentInbox extends Fragment {
                 TransactionWithDetails selectedTransaction = transactionsList.get(position);
                 String transactionId = selectedTransaction.getTransaction().getTransactionId();
 
-                new AlertDialog.Builder(requireContext())
+                AlertDialog dialog = new AlertDialog.Builder(requireContext())
                         .setTitle("Șterge conversația?")
                         .setMessage("Ești sigur că vrei să ștergi această conversație? Mesajele nu vor mai fi vizibile.")
-                        .setPositiveButton("Șterge", (dialog, which) -> {
+                        .setPositiveButton("Șterge", (dialogInt, which) -> {
                             db.collection("transactions").document(transactionId)
                                     .delete()
                                     .addOnSuccessListener(unused -> {
@@ -126,11 +127,17 @@ public class FragmentInbox extends Fragment {
                                         adapter.notifyItemChanged(position);
                                     });
                         })
-                        .setNegativeButton("Anulează", (dialog, which) -> {
+                        .setNegativeButton("Anulează", (dialogInt, which) -> {
                             adapter.notifyItemChanged(position);
                         })
                         .setCancelable(false)
-                        .show();
+                        .create();
+
+                dialog.setOnShowListener(di -> {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(getResources().getColor(R.color.black));
+                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(getResources().getColor(R.color.black));
+                });
+                dialog.show();
             }
         }).attachToRecyclerView(inboxRecyclerView);
     }
@@ -145,8 +152,7 @@ public class FragmentInbox extends Fragment {
         }
 
         getActivity().runOnUiThread(() -> {
-            shimmerLayout.setVisibility(View.VISIBLE);
-            shimmerLayout.startShimmer();
+            progressBar.setVisibility(View.VISIBLE);
             inboxRecyclerView.setVisibility(View.GONE);
             emptyInboxText.setVisibility(View.GONE);
         });
@@ -154,58 +160,148 @@ public class FragmentInbox extends Fragment {
         db.collection("transactions")
                 .whereArrayContains("participants", currentUserId)
                 .orderBy("lastMessageTimestamp", Query.Direction.DESCENDING)
+                .limit(15)
                 .get()
                 .addOnSuccessListener(querySnapshots -> {
                     transactionsList.clear();
                     loadedTransactionIds.clear();
 
-                    for (DocumentSnapshot doc : querySnapshots.getDocuments()) {
-                        TransactionModel transaction = doc.toObject(TransactionModel.class);
-                        if (transaction == null) continue;
+                    Map<String, TransactionWithDetails> transactionsByProduct = new HashMap<>();
+                    AtomicInteger processedCount = new AtomicInteger(0);
+                    int totalTransactions = querySnapshots.size();
 
-                        Product placeholderProduct = new Product();
-                        placeholderProduct.setTitle(transaction.getProductTitle());
-                        placeholderProduct.setImageUrl(transaction.getProductImageUrl());
-
-                        boolean isUserBuyer = currentUserId.equals(transaction.getBuyerId());
-
-                        TransactionWithDetails t = new TransactionWithDetails(
-                                transaction,
-                                placeholderProduct,
-                                transaction.getOtherUsername(),
-                                transaction.getLastMessage() != null ? transaction.getLastMessage() : "Conversație nouă",
-                                transaction.getLastMessageTimestamp(),
-                                isUserBuyer,
-                                false,
-                                0
-                        );
-
-                        transactionsList.add(t);
-                        loadedTransactionIds.put(transaction.getTransactionId(), true);
+                    if (totalTransactions == 0) {
+                        postProcessInbox(transactionsByProduct);
+                        return;
                     }
 
-                    if (getActivity() != null) {
-                        getActivity().runOnUiThread(() -> {
-                            adapter.notifyDataSetChanged();
-                            updateEmptyState();
-                            isLoading = false;
+                    for (DocumentSnapshot doc : querySnapshots.getDocuments()) {
+                        TransactionModel transaction = doc.toObject(TransactionModel.class);
+                        if (transaction == null) {
+                            if (processedCount.incrementAndGet() == totalTransactions) {
+                                postProcessInbox(transactionsByProduct);
+                            }
+                            continue;
+                        }
+
+                        String status = transaction.getStatus();
+                        if (!isAcceptedOrCompleted(status)) {
+                            if (processedCount.incrementAndGet() == totalTransactions) {
+                                postProcessInbox(transactionsByProduct);
+                            }
+                            continue;
+                        }
+
+                        String productId = transaction.getProductId();
+
+                        boolean shouldReplace = false;
+                        if (transactionsByProduct.containsKey(productId)) {
+                            String existingStatus = transactionsByProduct.get(productId).getTransaction().getStatus();
+                            if ("completed".equals(status) && "accepted".equals(existingStatus)) {
+                                shouldReplace = true;
+                            }
+                        } else {
+                            shouldReplace = true;
+                        }
+
+                        if (!shouldReplace) {
+                            if (processedCount.incrementAndGet() == totalTransactions) {
+                                postProcessInbox(transactionsByProduct);
+                            }
+                            continue;
+                        }
+
+                        processTransaction(transaction, transactionsByProduct, () -> {
+                            if (processedCount.incrementAndGet() == totalTransactions) {
+                                postProcessInbox(transactionsByProduct);
+                            }
                         });
-                    } else {
-                        isLoading = false;
                     }
                 })
                 .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error loading inbox", e);
                     updateEmptyState();
                     isLoading = false;
                 });
+    }
+
+    private void processTransaction(TransactionModel transaction,
+                                    Map<String, TransactionWithDetails> transactionsByProduct,
+                                    Runnable onComplete) {
+        String productId = transaction.getProductId();
+        Product product = new Product();
+        String title = transaction.getProductTitle();
+        product.setTitle(title != null && !title.isEmpty() ? title : "Produs fără nume");
+        if (transaction.getProductImageUrl() != null) {
+            ArrayList<String> imageUrls = new ArrayList<>();
+            imageUrls.add(transaction.getProductImageUrl());
+            product.setImageUrls(imageUrls);
+        }
+
+        boolean isUserBuyer = currentUserId.equals(transaction.getBuyerId());
+        String otherUserId = isUserBuyer ? transaction.getSellerId() : transaction.getBuyerId();
+
+        db.collection("users")
+                .document(otherUserId)
+                .get()
+                .addOnSuccessListener(userDoc -> {
+                    String username = userDoc.exists() ? userDoc.getString("username") : "Utilizator necunoscut";
+                    createTransactionWithDetails(transaction, product, username, transactionsByProduct, isUserBuyer);
+                    onComplete.run();
+                })
+                .addOnFailureListener(e -> {
+                    createTransactionWithDetails(transaction, product, "Utilizator necunoscut", transactionsByProduct, isUserBuyer);
+                    onComplete.run();
+                });
+    }
+
+    private void createTransactionWithDetails(TransactionModel transaction, Product product, String username,
+                                              Map<String, TransactionWithDetails> transactionsByProduct, boolean isUserBuyer) {
+        String lastMessage = transaction.getLastMessage();
+        if (lastMessage == null || lastMessage.trim().isEmpty() ||
+                lastMessage.equalsIgnoreCase("Ai început o conversație") ||
+                lastMessage.equalsIgnoreCase("Conversație nouă") ||
+                lastMessage.equalsIgnoreCase("Buna, doresc sa preiau produsul!") ||
+                lastMessage.equalsIgnoreCase("Hello, I would like to take the product") ||
+                lastMessage.equalsIgnoreCase("Salut, aș vrea să cumpăr produsul") ||
+                lastMessage.equalsIgnoreCase("Hi, I want this product!")) {
+            lastMessage = "Tap to see the messages";
+        }
+
+        TransactionWithDetails t = new TransactionWithDetails(
+                transaction,
+                product,
+                username,
+                lastMessage,
+                transaction.getLastMessageTimestamp(),
+                isUserBuyer,
+                false,
+                0
+        );
+        transactionsByProduct.put(transaction.getProductId(), t);
+    }
+
+    private void postProcessInbox(Map<String, TransactionWithDetails> transactionsByProduct) {
+        if (getActivity() == null) return;
+        getActivity().runOnUiThread(() -> {
+            transactionsList.clear();
+            transactionsList.addAll(transactionsByProduct.values());
+            transactionsList.sort((t1, t2) -> Long.compare(t2.getLastMessageTimestamp(), t1.getLastMessageTimestamp()));
+            adapter.notifyDataSetChanged();
+            updateEmptyState();
+            isLoading = false;
+        });
+    }
+
+    private boolean isAcceptedOrCompleted(String status) {
+        return "accepted".equals(status) || "completed".equals(status);
     }
 
     private void updateEmptyState() {
         if (getActivity() == null) return;
 
         getActivity().runOnUiThread(() -> {
-            shimmerLayout.stopShimmer();
-            shimmerLayout.setVisibility(View.GONE);
+            progressBar.setVisibility(View.GONE);
 
             if (transactionsList.isEmpty()) {
                 emptyInboxText.setVisibility(View.VISIBLE);

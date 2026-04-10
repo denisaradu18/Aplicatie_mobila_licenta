@@ -1,156 +1,163 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_horizontal"
-    android:background="#F7F8FA">
-
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/green"
-        app:title="Account"
-        app:titleCentered="true"
-        app:titleTextColor="@android:color/white"/>
+    android:background="@color/eco_secondary">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="center"
-        android:padding="24dp"
-        android:layout_marginTop="16dp">
+        android:gravity="center_horizontal"
+        android:padding="24dp">
 
-        <androidx.cardview.widget.CardView
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:layout_gravity="center"
-            app:cardCornerRadius="50dp"
-            app:cardElevation="8dp">
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@color/eco_card"
+            app:title="Account"
+            app:titleCentered="true"
+            app:titleTextColor="@color/eco_text_primary"
+            app:navigationIconTint="@color/eco_green_light"
+            android:layout_marginStart="0dp"
+            android:layout_marginEnd="0dp"
+            android:contentDescription="Toolbar" />
 
-            <ImageView
-                android:id="@+id/profileImage"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:layout_marginTop="32dp">
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:layout_gravity="center"
+                app:cardCornerRadius="60dp"
+                app:cardElevation="6dp"
+                app:cardBackgroundColor="@color/eco_card">
+
+                <ImageView
+                    android:id="@+id/profileImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_user_placeholder"
+                    android:backgroundTint="@color/eco_green_light" />
+            </androidx.cardview.widget.CardView>
+
+            <TextView
+                android:id="@+id/usernameTextView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Your Username"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:textColor="@color/eco_text_primary"
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="32dp"
+            android:gravity="center"
+            android:paddingHorizontal="8dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_my_listings"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_user_placeholder"
-                android:background="@drawable/photo_upload_background"/>
-        </androidx.cardview.widget.CardView>
+                android:layout_height="60dp"
+                android:text="My Listings"
+                android:textSize="16sp"
+                android:textColor="@color/eco_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/eco_card"
+                app:strokeColor="@color/eco_green_light"
+                app:strokeWidth="2dp"
+                app:icon="@drawable/ic_listings"
+                app:iconTint="@color/eco_green_light"
+                app:iconPadding="12dp"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="16dp" />
 
-        <TextView
-            android:id="@+id/usernameTextView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Your Username"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:textColor="#333333"
-            android:layout_marginTop="12dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_favorites"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Favorite Listings"
+                android:textSize="16sp"
+                android:textColor="@color/eco_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/eco_card"
+                app:strokeColor="@color/eco_green_light"
+                app:strokeWidth="2dp"
+                app:icon="@drawable/ic_star_filled"
+                app:iconTint="@color/eco_green_light"
+                app:iconPadding="12dp"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_view_impact"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Impact"
+                android:textSize="16sp"
+                android:textColor="@color/eco_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/eco_card"
+                app:strokeColor="@color/eco_green_light"
+                app:strokeWidth="2dp"
+                app:icon="@drawable/ic_tree"
+                app:iconTint="@color/eco_green_light"
+                app:iconPadding="12dp"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_badges"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="My Badges"
+                android:textSize="16sp"
+                android:textColor="@color/eco_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/eco_card"
+                app:strokeColor="@color/eco_green_light"
+                app:strokeWidth="2dp"
+                app:icon="@drawable/baseline_celebration_24"
+                app:iconTint="@color/eco_green_light"
+                app:iconPadding="12dp"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_logout"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Logout"
+                android:textSize="16sp"
+                android:textColor="@color/eco_text_primary"
+                android:textAllCaps="false"
+                android:backgroundTint="@color/eco_card"
+                app:strokeColor="@color/eco_green_light"
+                app:strokeWidth="2dp"
+                app:icon="@drawable/ic_logout"
+                app:iconTint="@color/eco_green_light"
+                app:iconPadding="12dp"
+                app:cornerRadius="30dp"
+                android:layout_marginTop="8dp" />
+
+        </LinearLayout>
     </LinearLayout>
-
-    <!-- Action Buttons -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:paddingHorizontal="24dp">
-
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_my_listings"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="My Listings"
-            android:textAllCaps="false"
-            android:layout_marginBottom="12dp"
-            app:icon="@drawable/ic_listings"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@color/green"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/green"
-            app:strokeWidth="2dp"
-            android:textColor="@color/green"
-            android:backgroundTint="@android:color/white"/>
-
-        <!-- Favorite Listings Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_favorites"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Favorite Listings"
-            android:textAllCaps="false"
-            android:layout_marginBottom="12dp"
-            app:icon="@drawable/ic_star_filled"
-            app:iconGravity="textStart"
-            app:iconTint="@color/green"
-            app:iconPadding="8dp"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/green"
-            app:strokeWidth="2dp"
-            android:textColor="@color/green"
-            android:backgroundTint="@android:color/white"/>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_view_impact"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Impact"
-            android:textAllCaps="false"
-            android:layout_marginBottom="12dp"
-            app:icon="@drawable/ic_tree"
-            app:iconGravity="textStart"
-            app:iconTint="@color/green"
-            app:iconPadding="8dp"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/green"
-            app:strokeWidth="2dp"
-            android:textColor="@color/green"
-            android:backgroundTint="@android:color/white"/>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_badges"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="My Badges"
-            android:textAllCaps="false"
-            android:layout_marginBottom="12dp"
-            app:icon="@drawable/baseline_celebration_24"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@color/green"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/green"
-            app:strokeWidth="2dp"
-            android:textColor="@color/green"
-            android:backgroundTint="@android:color/white"/>
-
-        <!-- Logout Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_logout"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Logout"
-            android:textAllCaps="false"
-            app:icon="@drawable/ic_logout"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@color/green"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/primary"
-            app:strokeWidth="2dp"
-            android:textColor="@color/primary"
-            android:backgroundTint="@android:color/white"/>
-    </LinearLayout>
-
-</LinearLayout>
+</ScrollView>

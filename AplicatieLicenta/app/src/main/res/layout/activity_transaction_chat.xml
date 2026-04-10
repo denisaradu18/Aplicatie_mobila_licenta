@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/eco_secondary"
     tools:context=".transaction.TransactionChatActivity">
-
 
     <androidx.cardview.widget.CardView
         android:id="@+id/headerCardView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_margin="8dp"
         app:cardElevation="4dp"
+        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="@color/eco_card"
         app:layout_constraintTop_toTopOf="parent">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -24,6 +28,7 @@
                 android:layout_width="60dp"
                 android:layout_height="60dp"
                 android:scaleType="centerCrop"
+                android:background="@drawable/rounded_image_bg"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 tools:src="@tools:sample/avatars" />
@@ -37,10 +42,21 @@
                 android:maxLines="1"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="parent"
+                android:textColor="@android:color/black"
+                app:layout_constraintEnd_toStartOf="@+id/optionsButton"
                 app:layout_constraintStart_toEndOf="@+id/productImageView"
                 app:layout_constraintTop_toTopOf="@+id/productImageView"
                 tools:text="Nume Produs" />
+
+            <ImageButton
+                android:id="@+id/optionsButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Mai multe opțiuni"
+                android:src="@drawable/ic_more_vert"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
                 android:id="@+id/otherUserNameTextView"
@@ -49,42 +65,48 @@
                 android:layout_marginStart="12dp"
                 android:layout_marginTop="4dp"
                 android:textSize="14sp"
-                app:layout_constraintEnd_toEndOf="parent"
+                android:textColor="@color/eco_text_secondary"
+                app:layout_constraintEnd_toStartOf="@+id/optionsButton"
                 app:layout_constraintStart_toEndOf="@+id/productImageView"
                 app:layout_constraintTop_toBottomOf="@+id/productNameTextView"
                 tools:text="Nume Utilizator" />
-
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.cardview.widget.CardView>
 
-    <!-- RecyclerView pentru mesaje -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/chatRecyclerView"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:clipToPadding="false"
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
-        android:clipToPadding="false"
+        app:layout_constraintTop_toBottomOf="@id/headerCardView"
         app:layout_constraintBottom_toTopOf="@+id/messageSectionLayout"
-        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/headerCardView" />
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:listitem="@layout/item_message" />
 
-
-    <!-- Înlocuiește ConstraintLayout-ul cu id-ul messageInputLayout cu acest cod -->
+    <ProgressBar
+        android:id="@+id/loadingProgressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="@+id/chatRecyclerView"
+        app:layout_constraintBottom_toBottomOf="@+id/chatRecyclerView"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <LinearLayout
         android:id="@+id/messageSectionLayout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="#EFEFEF"
+        android:background="@color/eco_card"
         android:padding="12dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Input mesaj + Trimite -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -99,35 +121,47 @@
                 android:maxLines="4"
                 android:minHeight="48dp"
                 android:padding="12dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/sendButton"
+                android:textColor="@android:color/black"
+                android:textColorHint="@color/eco_text_secondary"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/sendButton" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/sendButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:text="Trimite"
+                style="@style/Widget.EcoModern.Button"
+                android:minHeight="48dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:layout_constraintStart_toEndOf="@id/messageInput"
+                app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/messageInput"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Buton finalizare tranzacție (vizibil doar pentru cumpărător) -->
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/completeTransactionButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="Marchează tranzacția ca finalizată"
+            style="@style/Widget.EcoModern.Button"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="4dp"
-            android:background="@drawable/rounded_button"
-            android:text="Marchează tranzacția ca finalizată"
-            android:textColor="@color/white"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cancelTransactionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Anulează tranzacția"
+            android:backgroundTint="@android:color/holo_red_light"
+            style="@style/Widget.EcoModern.Button"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
             android:visibility="gone" />
     </LinearLayout>
-
-
 </androidx.constraintlayout.widget.ConstraintLayout>

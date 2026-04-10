@@ -13,7 +13,7 @@ public class TransactionWithDetails {
     public TransactionWithDetails(TransactionModel transaction, Product product,
                                   String otherUserName, String lastMessage,
                                   long lastMessageTimestamp, boolean isUserBuyer,
-                                  boolean hasUnread, int unreadCount) { // ✅ include și numărul
+                                  boolean hasUnread, int unreadCount) {
         this.transaction = transaction;
         this.product = product;
         this.otherUserName = otherUserName;

@@ -45,17 +45,11 @@ public class TransactionsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_transaction);
 
-        // Inițializare Firebase
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
         currentUserId = auth.getCurrentUser().getUid();
-
-
-        // Inițializare UI
         transactionsRecyclerView = findViewById(R.id.transactionsRecyclerView);
         emptyStateTextView = findViewById(R.id.emptyStateTextView);
-
-        // Configurare RecyclerView
         transactionsList = new ArrayList<>();
         adapter = new TransactionsAdapter(this, transactionsList, new TransactionsAdapter.OnTransactionClickListener() {
             @Override
@@ -95,9 +89,7 @@ public class TransactionsActivity extends AppCompatActivity {
                     }
                 });
     }
-    // Adauga in metoda loadTransactionDetails din TransactionsActivity
     private void loadTransactionDetailsWithRealTimeUpdates(TransactionModel transaction, boolean isUserBuyer) {
-        // First, load product and user info once
         db.collection("products").document(transaction.getProductId())
                 .get()
                 .addOnSuccessListener(productDoc -> {
@@ -110,25 +102,19 @@ public class TransactionsActivity extends AppCompatActivity {
                                 .addOnSuccessListener(userDoc -> {
                                     if (userDoc.exists()) {
                                         String otherUserName = userDoc.getString("name");
-
-                                        // Set up real-time listener for messages
                                         db.collection("transactions")
                                                 .document(transaction.getTransactionId())
                                                 .collection("messages")
                                                 .orderBy("timestamp", Query.Direction.DESCENDING)
-                                                .limit(1) // Get just the latest message for efficiency
+                                                .limit(1)
                                                 .addSnapshotListener((latestMessageSnapshot, messageError) -> {
                                                     if (messageError != null) {
                                                         Log.e("TransactionsActivity", "Error listening to messages", messageError);
                                                         return;
                                                     }
-
-                                                    // Now get the unread count in a separate query
                                                     getUnreadMessageCount(transaction.getTransactionId(), (unreadCount) -> {
                                                         String lastMessage = "";
                                                         long lastMessageTimestamp = transaction.getTimestamp();
-
-                                                        // Process the latest message if available
                                                         if (latestMessageSnapshot != null && !latestMessageSnapshot.isEmpty()) {
                                                             DocumentSnapshot messageDoc = latestMessageSnapshot.getDocuments().get(0);
                                                             MessageModel message = messageDoc.toObject(MessageModel.class);
@@ -138,8 +124,6 @@ public class TransactionsActivity extends AppCompatActivity {
                                                                 lastMessageTimestamp = message.getTimestamp();
                                                             }
                                                         }
-
-                                                        // Create or update the transaction item
                                                         updateOrAddTransactionItem(
                                                                 transaction,
                                                                 product,
@@ -177,12 +161,9 @@ public class TransactionsActivity extends AppCompatActivity {
                 });
     }
     private void openTransactionChat(TransactionWithDetails transaction) {
-        // Determină cine este destinatarul (vânzătorul sau cumpărătorul)
         String receiverId = transaction.isUserBuyer() ?
                 transaction.getTransaction().getSellerId() :
                 transaction.getTransaction().getBuyerId();
-
-        // Deschide activitatea de chat
         Intent intent = new Intent(this, TransactionChatActivity.class);
         intent.putExtra("transactionId", transaction.getTransaction().getTransactionId());
         intent.putExtra("receiverId", receiverId);
@@ -199,7 +180,6 @@ public class TransactionsActivity extends AppCompatActivity {
             boolean hasUnread,
             int unreadCount) {
 
-        // Create the transaction with details
         TransactionWithDetails transactionWithDetails = new TransactionWithDetails(
                 transaction,
                 product,
@@ -211,7 +191,6 @@ public class TransactionsActivity extends AppCompatActivity {
                 unreadCount
         );
 
-        // Find if this transaction is already in our list
         int existingIndex = -1;
         for (int i = 0; i < transactionsList.size(); i++) {
             if (transactionsList.get(i).getTransaction().getTransactionId()
@@ -221,21 +200,17 @@ public class TransactionsActivity extends AppCompatActivity {
             }
         }
 
-        // Update or add the transaction
         if (existingIndex >= 0) {
             transactionsList.set(existingIndex, transactionWithDetails);
         } else {
             transactionsList.add(transactionWithDetails);
         }
 
-        // Sort the list by most recent message
         transactionsList.sort((t1, t2) ->
                 Long.compare(t2.getLastMessageTimestamp(), t1.getLastMessageTimestamp()));
 
-        // Update the UI
         adapter.notifyDataSetChanged();
         updateEmptyState();
-        // ✅ Verifică dacă tranzacția e finalizată și utilizatorul e implicat
         if ("completed".equalsIgnoreCase(transaction.getStatus())
                 && (currentUserId.equals(transaction.getBuyerId()) || currentUserId.equals(transaction.getSellerId()))) {
             BadgeManager.getInstance(this).incrementSuccessfulTrades();

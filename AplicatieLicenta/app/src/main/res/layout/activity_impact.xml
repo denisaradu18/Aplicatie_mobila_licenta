@@ -1,126 +1,254 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@color/eco_secondary"
     android:padding="16dp">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal">
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
 
         <TextView
-            android:id="@+id/titleImpact"
-            android:layout_width="wrap_content"
+            android:id="@+id/impact_title"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/title_impact"
-            android:textSize="22sp"
+            android:text="Environmental Impact Dashboard"
+            android:textSize="24sp"
+            android:textColor="@color/eco_text_primary"
             android:textStyle="bold"
-            android:textColor="#2E7D32"
-            android:layout_marginBottom="16dp" />
+            android:gravity="center"
+            android:padding="8dp" />
 
-        <!-- Impact cards -->
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/card_background_green"
-            android:padding="16dp"
-            android:layout_marginBottom="12dp"
-            android:elevation="4dp">
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/eco_primary"
+            app:strokeWidth="1dp"
+            app:cardBackgroundColor="@color/eco_card">
 
-            <TextView
-                android:id="@+id/textCO2Saved"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="15.2 kg CO₂e"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="@android:color/white" />
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:gravity="center_horizontal">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/co2_saved_label"
-                android:textSize="14sp"
-                android:textColor="#BBF3D2" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/textCO2Saved"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Calculating CO₂ Impact..."
+                    android:textSize="24sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp" />
 
-        <LinearLayout
+                <TextView
+                    android:id="@+id/textFlights"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Equivalent to air travel"
+                    android:textSize="16sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/textDevices"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Smartphone charges"
+                    android:textSize="16sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/textStats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Loading statistics..."
+                    android:textSize="16sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/card_background_dark"
-            android:padding="16dp"
-            android:layout_marginBottom="12dp"
-            android:elevation="4dp">
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/eco_primary"
+            app:strokeWidth="1dp"
+            app:cardBackgroundColor="@color/eco_card">
 
-            <TextView
-                android:id="@+id/textFlights"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="12 flights avoided"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@android:color/white" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/flights_label"
-                android:textColor="#CCCCCC"
-                android:textSize="14sp" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Environmental Impact by Category"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary"
+                    android:gravity="center"
+                    android:layout_marginBottom="8dp" />
 
-        <LinearLayout
+                <com.github.mikephil.charting.charts.PieChart
+                    android:id="@+id/categoryImpactChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="250dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/card_background_teal"
-            android:padding="16dp"
-            android:elevation="4dp"
-            android:layout_marginBottom="16dp">
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/eco_primary"
+            app:strokeWidth="1dp"
+            app:cardBackgroundColor="@color/eco_card">
 
-            <TextView
-                android:id="@+id/textDevices"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="990 smartphones charged"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:textColor="@android:color/white" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/devices_label"
-                android:textColor="#CCF6F5"
-                android:textSize="14sp" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Environmental Impact Analysis"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary"
+                    android:gravity="center"
+                    android:layout_marginBottom="8dp" />
 
-        <TextView
-            android:id="@+id/textStats"
+                <com.github.mikephil.charting.charts.BarChart
+                    android:id="@+id/impactBarChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="250dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/stats_placeholder"
-            android:textSize="14sp"
-            android:textColor="#444444"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/eco_primary"
+            app:strokeWidth="1dp"
+            app:cardBackgroundColor="@color/eco_card">
 
-        <com.github.mikephil.charting.charts.BarChart
-            android:id="@+id/impactBarChart"
-            android:layout_width="match_parent"
-            android:layout_height="250dp"
-            android:layout_marginBottom="16dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <Button
-            android:id="@+id/btn_share_impact"
+                <TextView
+                    android:id="@+id/water_saved_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Water Saved: Calculating..."
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary"
+                    android:gravity="center"
+                    android:layout_marginBottom="8dp" />
+
+                <ImageView
+                    android:id="@+id/water_saved_animation"
+                    android:layout_width="match_parent"
+                    android:layout_height="150dp"
+                    android:src="@drawable/ic_badge_impact"
+                    android:contentDescription="Water savings visualization"
+                    app:tint="#3F51B5" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/share_your_impact"
-            android:backgroundTint="#4CAF50"
-            android:textColor="#FFFFFF" />
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/eco_primary"
+            app:strokeWidth="1dp"
+            app:cardBackgroundColor="@color/eco_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/energy_saved_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Energy Saved: Calculating..."
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary"
+                    android:gravity="center"
+                    android:layout_marginBottom="16dp" />
+
+                <TextView
+                    android:id="@+id/trees_planted_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Tree Growth Equivalent: Calculating..."
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary"
+                    android:gravity="center"
+                    android:layout_marginBottom="8dp" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="100dp"
+                    android:src="@drawable/ic_badge_impact"
+                    android:contentDescription="Trees impact"
+                    app:tint="@color/eco_primary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/refresh_impact_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Share My Environmental Impact"
+            style="@style/Widget.EcoModern.Button"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="24dp" />
+
     </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+    </FrameLayout>
 </ScrollView>

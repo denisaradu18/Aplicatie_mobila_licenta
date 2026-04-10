@@ -1,19 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:tools="http://schemas.android.com/tools"
     android:paddingStart="16dp"
-    android:paddingTop="4dp"
+    android:paddingTop="6dp"
     android:paddingEnd="16dp"
-    android:paddingBottom="4dp">
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:id="@+id/messageContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:background="@drawable/bg_message_sent"
+        android:elevation="2dp"
+        android:clipToPadding="false"
+        android:padding="12dp"
+        android:layout_marginBottom="4dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -21,29 +26,25 @@
             android:id="@+id/messageText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_message_sent"
             android:maxWidth="260dp"
-            android:padding="12dp"
             android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            tools:text="da" />
+            android:textSize="18sp"
+            tools:text="Hello, how are you?" />
 
         <LinearLayout
             android:id="@+id/timeStatusLayout"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="end"
-            app:layout_constraintEnd_toEndOf="@id/messageText"
-            app:layout_constraintTop_toBottomOf="@id/messageText"
-            android:layout_marginTop="2dp">
+            android:layout_marginTop="6dp">
 
             <TextView
                 android:id="@+id/messageTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="10sp"
-                android:textColor="#888888"
+                android:textColor="#AAAAAA"
                 tools:text="13:45" />
 
             <TextView
@@ -51,8 +52,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="10sp"
-                android:textColor="#888888"
-                android:layout_marginStart="4dp"
+                android:textColor="#AAAAAA"
+                android:layout_marginStart="6dp"
                 tools:text="Seen" />
         </LinearLayout>
 

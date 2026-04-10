@@ -128,4 +128,9 @@
     <string name="badge_count">%1$d/%2$d badges</string>
     <string name="your_badges">Your Badges</string>
     <string name="earned">Earned</string>
+
+    <string name="product_image">Product image</string>
+    <string name="favorite">Favorite</string>
+    <string name="edit">Edit</string>
+
 </resources>

@@ -1,4 +1,4 @@
-package com.example.aplicatielicenta;
+package com.example.aplicatielicenta.utils;
 
 import android.graphics.Rect;
 import android.view.View;

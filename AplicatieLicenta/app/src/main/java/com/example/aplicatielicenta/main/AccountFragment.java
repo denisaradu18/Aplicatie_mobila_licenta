@@ -18,6 +18,10 @@ import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 
 public class AccountFragment extends Fragment {
 
@@ -54,21 +58,25 @@ public class AccountFragment extends Fragment {
                             if (username != null && !username.isEmpty()) {
                                 usernameTextView.setText(username);
                             } else {
-                                usernameTextView.setText(user.getEmail()); // fallback pe email dacă username nu există în Firestore
+                                usernameTextView.setText(user.getEmail());
                             }
                         } else {
-                            usernameTextView.setText(user.getEmail()); // fallback dacă documentul nu există
+                            usernameTextView.setText(user.getEmail());
                         }
                     })
                     .addOnFailureListener(e -> {
-                        usernameTextView.setText(user.getEmail()); // fallback dacă apare eroare
+                        usernameTextView.setText(user.getEmail());
                     });
         }
 
 
         btnLogout.setOnClickListener(v -> {
             auth.signOut();
-            startActivity(new Intent(getActivity(), LoginActivity.class));
+            GoogleSignIn.getClient(requireActivity(), new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()).signOut();
+
+            Intent intent = new Intent(getActivity(), LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
             requireActivity().finish();
         });
         Button btnViewImpact = view.findViewById(R.id.btn_view_impact);

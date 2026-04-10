@@ -11,17 +11,25 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.models.Badge;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/**
- * Utility class to manage badge progress and state throughout the app
- */
+
 public class BadgeManager {
     private static final String PREFS_NAME = "BadgePreferences";
     private static BadgeManager instance;
@@ -29,9 +37,10 @@ public class BadgeManager {
     private final Context context;
     private List<Badge> badgeList;
     private static final String KEY_LAST_STREAK_DATE = "last_streak_date";
+    private FirebaseFirestore db;
+    private FirebaseAuth auth;
+    private String currentUserId;
 
-
-    // Interface for badge update callbacks
     public interface BadgeUpdateListener {
         void onBadgeUpdated(Badge badge, boolean newlyEarned);
     }
@@ -41,12 +50,22 @@ public class BadgeManager {
     private BadgeManager(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        initializeBadges();
+        this.db = FirebaseFirestore.getInstance();
+        this.auth = FirebaseAuth.getInstance();
+
+        updateCurrentUser();
+        if (currentUserId != null) {
+            loadBadgesFromFirebase();
+        } else {
+            initializeBadges();
+        }
     }
 
     public static synchronized BadgeManager getInstance(Context context) {
         if (instance == null) {
             instance = new BadgeManager(context);
+        } else {
+            instance.updateCurrentUser();
         }
         return instance;
     }
@@ -64,26 +83,12 @@ public class BadgeManager {
     private void initializeBadges() {
         badgeList = new ArrayList<>();
 
-        // Categoria de Sustenabilitate (Sustainability)
         badgeList.add(new Badge("recycler", "Recycler",
                 "Post at least 5 products to earn this badge.",
                 prefs.getBoolean("badge_recycler_earned", false),
                 prefs.getInt("badge_recycler_progress", 0),
                 5, R.drawable.ic_badge_recycler));
 
-        badgeList.add(new Badge("eco_hero", "Eco Hero",
-                "Post 20 products to decrease waste and help the planet.",
-                prefs.getBoolean("badge_eco_hero_earned", false),
-                prefs.getInt("badge_eco_hero_progress", 0),
-                20, R.drawable.ic_badge_recycler));
-
-        badgeList.add(new Badge("zero_waste", "Zero Waste",
-                "Post at least one product every week for a month.",
-                prefs.getBoolean("badge_zero_waste_earned", false),
-                prefs.getInt("badge_zero_waste_progress", 0),
-                4, R.drawable.ic_badge_recycler));
-
-        // Categoria de Comunitate (Community)
         badgeList.add(new Badge("sharer", "Sharer",
                 "Complete 5 successful transactions to earn this badge.",
                 prefs.getBoolean("badge_sharer_earned", false),
@@ -96,37 +101,11 @@ public class BadgeManager {
                 prefs.getInt("badge_loved_progress", 0),
                 1, R.drawable.ic_badge_favorite));
 
-        badgeList.add(new Badge("trusted", "Trusted Member",
-                "Receive 5 positive reviews from other users.",
-                prefs.getBoolean("badge_trusted_earned", false),
-                prefs.getInt("badge_trusted_progress", 0),
-                5, R.drawable.ic_badge_favorite));
-
-        badgeList.add(new Badge("community_leader", "Community Leader",
-                "Get 10 likes on your posts and positive reviews.",
-                prefs.getBoolean("badge_community_leader_earned", false),
-                prefs.getInt("badge_community_leader_progress", 0),
-                10, R.drawable.ic_badge_favorite));
-
-        // Categoria de Activitate (Activity)
         badgeList.add(new Badge("streak", "Streak",
                 "Use the app for 7 consecutive days.",
                 prefs.getBoolean("badge_streak_earned", false),
                 prefs.getInt("badge_streak_progress", 0),
                 7, R.drawable.ic_badge_streak));
-
-        badgeList.add(new Badge("super_streak", "Super Streak",
-                "Use the app for 30 consecutive days.",
-                prefs.getBoolean("badge_super_streak_earned", false),
-                prefs.getInt("badge_super_streak_progress", 0),
-                30, R.drawable.ic_badge_streak));
-
-        // Categoria de Impact (Impact)
-        badgeList.add(new Badge("impact", "Impact Maker",
-                "Complete 10 successful transactions.",
-                prefs.getBoolean("badge_impact_earned", false),
-                prefs.getInt("badge_impact_progress", 0),
-                10, R.drawable.ic_badge_impact));
 
         badgeList.add(new Badge("topuser", "Top User",
                 "Be among the top 10% most active users.",
@@ -134,33 +113,161 @@ public class BadgeManager {
                 prefs.getInt("badge_topuser_progress", 0),
                 1, R.drawable.ic_badge_topuser));
 
-        badgeList.add(new Badge("food_saver", "Food Saver",
-                "Save at least 15 food items from being wasted.",
-                prefs.getBoolean("badge_food_saver_earned", false),
-                prefs.getInt("badge_food_saver_progress", 0),
-                15, R.drawable.ic_badge_impact));
+        badgeList.add(new Badge("impact", "Impact Maker",
+                "Complete 10 successful transactions.",
+                prefs.getBoolean("badge_impact_earned", false),
+                prefs.getInt("badge_impact_progress", 0),
+                10, R.drawable.ic_badge_impact));
 
-        // Categoria de Special (Special)
-        badgeList.add(new Badge("early_bird", "Early Bird",
-                "Be one of the first 1000 users to join the app.",
-                prefs.getBoolean("badge_early_bird_earned", false),
-                prefs.getInt("badge_early_bird_progress", 0),
-                1, R.drawable.ic_badge_impact));
+        if (currentUserId != null) {
+            saveBadgesToFirebase();
+        }
+    }
+
+
+    private void loadBadgesFromFirebase() {
+        updateCurrentUser();
+
+        if (currentUserId == null) {
+            initializeBadges();
+            return;
+        }
+
+        db.collection("badges")
+                .document(currentUserId)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        try {
+                            badgeList = new ArrayList<>();
+
+                            Map<String, Object> badgesData = documentSnapshot.getData();
+                            if (badgesData != null) {
+                                for (String badgeId : badgesData.keySet()) {
+                                    if (badgesData.get(badgeId) instanceof Map) {
+                                        Map<String, Object> badgeData = (Map<String, Object>) badgesData.get(badgeId);
+                                        String title = (String) badgeData.get("title");
+                                        String description = (String) badgeData.get("description");
+                                        boolean isEarned = badgeData.containsKey("isEarned") ?
+                                                (boolean) badgeData.get("isEarned") : false;
+                                        long progress = badgeData.containsKey("progress") ?
+                                                (long) badgeData.get("progress") : 0;
+                                        long maxProgress = badgeData.containsKey("maxProgress") ?
+                                                (long) badgeData.get("maxProgress") : 1;
+                                        String category = (String) badgeData.getOrDefault("category", "Other");
+
+                                        int iconResource = getBadgeIconResource(badgeId);
+
+                                        Badge badge = new Badge(
+                                                badgeId,
+                                                title,
+                                                description,
+                                                isEarned,
+                                                (int) progress,
+                                                (int) maxProgress,
+                                                iconResource,
+                                                category);
+
+                                        badgeList.add(badge);
+
+                                        SharedPreferences.Editor editor = prefs.edit();
+                                        editor.putBoolean("badge_" + badgeId + "_earned", isEarned);
+                                        editor.putInt("badge_" + badgeId + "_progress", (int) progress);
+                                        editor.apply();
+                                    }
+                                }
+
+                                Log.d("BadgeManager", "Loaded " + badgeList.size() + " badges from Firebase");
+                                for (BadgeUpdateListener listener : listeners) {
+                                    for (Badge badge : badgeList) {
+                                        listener.onBadgeUpdated(badge, false);
+                                    }
+                                }
+                                return;
+                            }
+                        } catch (Exception e) {
+                            Log.e("BadgeManager", "Error parsing badges from Firebase", e);
+                        }
+                    }
+
+                    initializeBadges();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("BadgeManager", "Error loading badges from Firebase", e);
+                    initializeBadges();
+                });
+    }
+
+    private void saveBadgesToFirebase() {
+        updateCurrentUser();
+
+        if (currentUserId == null || badgeList == null || badgeList.isEmpty()) {
+            Log.e("BadgeManager", "Cannot save badges: no user logged in or badge list is empty");
+            return;
+        }
+
+        Map<String, Object> badgesMap = new HashMap<>();
+
+        for (Badge badge : badgeList) {
+            Map<String, Object> badgeData = new HashMap<>();
+            badgeData.put("title", badge.getTitle());
+            badgeData.put("description", badge.getDescription());
+            badgeData.put("isEarned", badge.isEarned());
+            badgeData.put("progress", badge.getProgress());
+            badgeData.put("maxProgress", badge.getMaxProgress());
+            badgeData.put("category", badge.getCategory());
+
+            badgesMap.put(badge.getId(), badgeData);
+        }
+
+        db.collection("badges")
+                .document(currentUserId)
+                .set(badgesMap, SetOptions.merge())
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("BadgeManager", "Badges saved to Firebase successfully");
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("BadgeManager", "Error saving badges to Firebase", e);
+                });
+    }
+
+    private int getBadgeIconResource(String badgeId) {
+        switch (badgeId) {
+            case "recycler":
+                return R.drawable.ic_badge_recycler;
+            case "sharer":
+                return R.drawable.ic_badge_sharer;
+            case "loved":
+                return R.drawable.ic_badge_favorite;
+            case "streak":
+                return R.drawable.ic_badge_streak;
+            case "topuser":
+                return R.drawable.ic_badge_topuser;
+            case "impact":
+                return R.drawable.ic_badge_impact;
+            default:
+                return R.drawable.ic_badge_favorite;
+        }
     }
 
     public List<Badge> getAllBadges() {
         return badgeList;
     }
+
     public void awardTopUserBadge(String userId) {
         FirebaseFirestore.getInstance()
                 .collection("users")
                 .document(userId)
                 .update("topUserBadge", true)
-                .addOnSuccessListener(aVoid -> Log.d("Badge", "🏅 Top User badge granted"))
-                .addOnFailureListener(e -> Log.e("Badge", "❌ Failed to grant Top User badge", e));
+                .addOnSuccessListener(aVoid -> Log.d("Badge", " Top User badge granted"))
+                .addOnFailureListener(e -> Log.e("Badge", " Failed to grant Top User badge", e));
     }
 
     public Badge getBadgeById(String badgeId) {
+        if (badgeList == null) {
+            Log.e("BadgeManager", "badgeList is null");
+            return null;
+        }
         for (Badge badge : badgeList) {
             if (badge.getId().equals(badgeId)) {
                 return badge;
@@ -170,6 +277,10 @@ public class BadgeManager {
     }
 
     public int getEarnedBadgesCount() {
+        if (badgeList == null) {
+            Log.e("BadgeManager", "badgeList is null");
+            return 0;
+        }
         int count = 0;
         for (Badge badge : badgeList) {
             if (badge.isEarned()) {
@@ -179,22 +290,17 @@ public class BadgeManager {
         return count;
     }
 
-    /**
-     * Increment a badge's progress by a specific amount
-     */
+
     public void incrementBadgeProgress(String badgeId, int increment) {
         Badge badge = getBadgeById(badgeId);
         if (badge == null) return;
 
-        // Skip if already earned
         if (badge.isEarned()) return;
 
-        // Calculate new progress
         int currentProgress = badge.getProgress();
         int newProgress = Math.min(currentProgress + increment, badge.getMaxProgress());
         badge.setProgress(newProgress);
 
-        // Check if newly earned
         boolean newlyEarned = false;
         if (newProgress >= badge.getMaxProgress() && !badge.isEarned()) {
             badge.setEarned(true);
@@ -202,129 +308,157 @@ public class BadgeManager {
             showBadgeEarnedDialog(badge, context);
         }
 
-        // Save to preferences
         SharedPreferences.Editor editor = prefs.edit();
         editor.putInt("badge_" + badgeId + "_progress", newProgress);
         editor.putBoolean("badge_" + badgeId + "_earned", badge.isEarned());
         editor.apply();
 
-        // Notify listeners
+        if (currentUserId != null) {
+            updateBadgeInFirebase(badge);
+        }
+
         for (BadgeUpdateListener listener : listeners) {
             listener.onBadgeUpdated(badge, newlyEarned);
         }
     }
-
-    /**
-     * Set a specific progress value for a badge
-     */
     public void setBadgeProgress(String badgeId, int progress) {
         Badge badge = getBadgeById(badgeId);
         if (badge == null) return;
 
-        // Skip if already earned
         if (badge.isEarned()) return;
 
-        // Set new progress
         int newProgress = Math.min(progress, badge.getMaxProgress());
         badge.setProgress(newProgress);
 
-        // Check if newly earned
         boolean newlyEarned = false;
         if (newProgress >= badge.getMaxProgress() && !badge.isEarned()) {
             badge.setEarned(true);
             newlyEarned = true;
             showBadgeEarnedDialog(badge, context);
         }
-
-        // Save to preferences
         SharedPreferences.Editor editor = prefs.edit();
         editor.putInt("badge_" + badgeId + "_progress", newProgress);
         editor.putBoolean("badge_" + badgeId + "_earned", badge.isEarned());
         editor.apply();
 
-        // Notify listeners
+        if (currentUserId != null) {
+            updateBadgeInFirebase(badge);
+        }
+
         for (BadgeUpdateListener listener : listeners) {
             listener.onBadgeUpdated(badge, newlyEarned);
         }
     }
 
-    /**
-     * Directly award a badge, regardless of progress
-     */
     public void awardBadge(String badgeId) {
         Badge badge = getBadgeById(badgeId);
         if (badge == null) return;
 
-        // Skip if already earned
         if (badge.isEarned()) return;
 
-        // Set as earned
         badge.setProgress(badge.getMaxProgress());
         badge.setEarned(true);
 
-        // Save to preferences
         SharedPreferences.Editor editor = prefs.edit();
         editor.putInt("badge_" + badgeId + "_progress", badge.getMaxProgress());
         editor.putBoolean("badge_" + badgeId + "_earned", true);
         editor.apply();
 
+        if (currentUserId != null) {
+            updateBadgeInFirebase(badge);
+        }
+
         showBadgeEarnedDialog(badge, context);
 
-        // Notify listeners
         for (BadgeUpdateListener listener : listeners) {
             listener.onBadgeUpdated(badge, true);
         }
     }
 
-    /**
-     * Reset all badge progress (for testing)
-     */
     public void resetAllBadges() {
         SharedPreferences.Editor editor = prefs.edit();
 
-        for (Badge badge : badgeList) {
-            badge.setProgress(0);
-            badge.setEarned(false);
+        if (badgeList != null) {
+            for (Badge badge : badgeList) {
+                badge.setProgress(0);
+                badge.setEarned(false);
 
-            editor.putInt("badge_" + badge.getId() + "_progress", 0);
-            editor.putBoolean("badge_" + badge.getId() + "_earned", false);
+                editor.putInt("badge_" + badge.getId() + "_progress", 0);
+                editor.putBoolean("badge_" + badge.getId() + "_earned", false);
+            }
         }
 
         editor.apply();
 
-        // Notify listeners
-        for (Badge badge : badgeList) {
-            for (BadgeUpdateListener listener : listeners) {
-                listener.onBadgeUpdated(badge, false);
+        if (currentUserId != null) {
+            saveBadgesToFirebase();
+        }
+
+        if (badgeList != null) {
+            for (Badge badge : badgeList) {
+                for (BadgeUpdateListener listener : listeners) {
+                    listener.onBadgeUpdated(badge, false);
+                }
             }
         }
     }
 
-    /**
-     * Shows an attractive dialog when a badge is earned
-     */
+    public void resetBadgesForUser(String userId) {
+        if (userId == null) return;
+
+        Map<String, Object> resetBadgesMap = new HashMap<>();
+
+        String[] badgeIds = {"recycler", "sharer", "loved", "streak", "topuser", "impact"};
+        String[] badgeTitles = {"Recycler", "Sharer", "Loved", "Streak", "Top User", "Impact Maker"};
+        String[] badgeDescriptions = {
+                "Post at least 5 products to earn this badge.",
+                "Complete 5 successful transactions to earn this badge.",
+                "Receive a 5-star review from another user.",
+                "Use the app for 7 consecutive days.",
+                "Be among the top 10% most active users.",
+                "Complete 10 successful transactions."
+        };
+        int[] maxProgress = {5, 5, 1, 7, 1, 10};
+
+        for (int i = 0; i < badgeIds.length; i++) {
+            Map<String, Object> badgeData = new HashMap<>();
+            badgeData.put("title", badgeTitles[i]);
+            badgeData.put("description", badgeDescriptions[i]);
+            badgeData.put("isEarned", false);
+            badgeData.put("progress", 0);
+            badgeData.put("maxProgress", maxProgress[i]);
+            badgeData.put("category", "Community");
+
+            resetBadgesMap.put(badgeIds[i], badgeData);
+        }
+
+        db.collection("badges")
+                .document(userId)
+                .set(resetBadgesMap)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("BadgeManager", "Badges reset for user: " + userId);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("BadgeManager", "Error resetting badges for user: " + userId, e);
+                });
+    }
+
     public void showBadgeEarnedDialog(Badge badge, Context activityContext) {
         try {
             android.app.Dialog dialog = new android.app.Dialog(activityContext, android.R.style.Theme_Material_Light_Dialog_NoActionBar);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setContentView(R.layout.dialog_badge_earned);
             dialog.setCancelable(false);
-
-            // Get references to views
             ImageView badgeIcon = dialog.findViewById(R.id.iv_badge_icon);
             TextView badgeTitle = dialog.findViewById(R.id.tv_badge_title);
             TextView badgeDescription = dialog.findViewById(R.id.tv_badge_description);
             Button shareButton = dialog.findViewById(R.id.btn_share_badge);
             Button continueButton = dialog.findViewById(R.id.btn_continue);
-
-            // Set badge details
             badgeIcon.setImageResource(badge.getIconResource());
             badgeTitle.setText(badge.getTitle());
             badgeDescription.setText(badge.getDescription());
 
-            // Set up button listeners
             shareButton.setOnClickListener(v -> {
-                // Implementare share
                 String shareText = "I just earned the " + badge.getTitle() + " badge in FoodShare App! " +
                         badge.getDescription() + " #FoodShare #ReduceWaste";
 
@@ -337,15 +471,12 @@ public class BadgeManager {
 
             continueButton.setOnClickListener(v -> dialog.dismiss());
 
-            // Show dialog
             dialog.show();
 
-            // Animate badge icon
             Animation pulseAnimation = AnimationUtils.loadAnimation(activityContext, R.anim.pulse_animation);
             badgeIcon.startAnimation(pulseAnimation);
 
         } catch (Exception e) {
-            // Fallback to toast if anything goes wrong
             Toast.makeText(context,
                     "Congratulations! You earned the " + badge.getTitle() + " badge!",
                     Toast.LENGTH_LONG).show();
@@ -353,96 +484,159 @@ public class BadgeManager {
         }
     }
 
-    /**
-     * Helper methods for specific badge types
-     */
     public void incrementRecycledItems() {
-        incrementBadgeProgress("recycler", 1); // rămâne la fel
+        incrementBadgeProgress("recycler", 1);
+        Badge recyclerBadge = getBadgeById("recycler");
+        if (recyclerBadge != null) {
+            Log.d("BadgeManager", " Recycler progress updated: " + recyclerBadge.getProgress() + "/" + recyclerBadge.getMaxProgress());
+        } else {
+            Log.d("BadgeManager", " Recycler badge not found or not initialized yet");
+        }
     }
-
 
     public void incrementSharedPosts() {
-
-        incrementBadgeProgress("sharer", 1); // OK, doar că se va apela din logica de tranzacții complete, nu postare
+        incrementBadgeProgress("sharer", 1);
+        Badge sharerBadge = getBadgeById("sharer");
+        if (sharerBadge != null) {
+            Log.d("BadgeManager", " Sharer progress updated: " + sharerBadge.getProgress() + "/" + sharerBadge.getMaxProgress());
+        } else {
+            Log.d("BadgeManager", " Sharer badge not found or not initialized yet");
+        }
     }
 
-
     public void incrementDailyStreak() {
-        // Verificăm data ultimei incrementări
         String lastDate = prefs.getString(KEY_LAST_STREAK_DATE, "");
         String today = getTodayDateString();
 
         if (today.equals(lastDate)) {
-            // Deja incrementat azi, nu mai facem nimic
-            Log.d("BadgeManager", "✅ Streak deja actualizat azi");
+            Log.d("BadgeManager", " Streak already updated today");
             return;
         }
 
-        // Dacă ziua e diferită => incrementăm streak
         incrementBadgeProgress("streak", 1);
 
-        // Salvăm data curentă ca ultima zi de incrementare
+        Badge streakBadge = getBadgeById("streak");
+        if (streakBadge != null) {
+            Log.d("BadgeManager", " Streak progress updated: " + streakBadge.getProgress() + "/" + streakBadge.getMaxProgress());
+        } else {
+            Log.d("BadgeManager", " Streak badge not found or not initialized yet");
+        }
+
         prefs.edit().putString(KEY_LAST_STREAK_DATE, today).apply();
     }
+
     private String getTodayDateString() {
         Calendar calendar = Calendar.getInstance();
         int year = calendar.get(Calendar.YEAR);
-        int month = calendar.get(Calendar.MONTH); // 0-based
+        int month = calendar.get(Calendar.MONTH);
         int day = calendar.get(Calendar.DAY_OF_MONTH);
         return year + "-" + month + "-" + day;
     }
 
-
     public void incrementReceivedLikes() {
-
         incrementBadgeProgress("loved", 1);
+        Badge lovedBadge = getBadgeById("loved");
+        if (lovedBadge != null) {
+            Log.d("BadgeManager", " Loved progress updated: " + lovedBadge.getProgress() + "/" + lovedBadge.getMaxProgress());
+        } else {
+            Log.d("BadgeManager", " Loved badge not found or not initialized yet");
+        }
     }
 
     public void incrementSuccessfulTrades() {
         incrementBadgeProgress("impact", 1);
-    }
-
-    /**
-     * Helper methods for new badge types
-     */
-    public void incrementEcoHero() {
-        incrementBadgeProgress("eco_hero", 1);
-        // Folosim același eveniment pentru a incrementa și badge-ul recycler
-        incrementRecycledItems();
-    }
-
-    public void incrementZeroWaste() {
-        incrementBadgeProgress("zero_waste", 1);
-    }
-
-    public void incrementTrustedMember() {
-        incrementBadgeProgress("trusted", 1);
-    }
-
-    public void incrementCommunityLeader() {
-        incrementBadgeProgress("community_leader", 1);
-    }
-
-    public void incrementSuperStreak() {
-        incrementBadgeProgress("super_streak", 1);
-        // Folosim același eveniment pentru a incrementa și badge-ul streak normal
-        incrementDailyStreak();
-    }
-
-    public void incrementFoodSaver() {
-        incrementBadgeProgress("food_saver", 1);
-    }
-
-    public void checkForEarlyBird(int userRegistrationRank) {
-        if (userRegistrationRank <= 1000) {
-            awardBadge("early_bird");
+        Badge impactBadge = getBadgeById("impact");
+        if (impactBadge != null) {
+            Log.d("BadgeManager", " Impact Maker progress updated: " + impactBadge.getProgress() + "/" + impactBadge.getMaxProgress());
+        } else {
+            Log.d("BadgeManager", " Impact badge not found or not initialized yet");
         }
     }
-
 
     public void checkTopUserStatus(boolean isInTop10Percent) {
         if (isInTop10Percent) {
             awardBadge("topuser");
+            Log.d("BadgeManager", " Top User badge awarded!");
         }
+    }
+
+    public void awardLovedBadge(String userId) {
+        db.collection("badges")
+                .document(userId)
+                .get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists()) {
+                        Map<String, Object> badgeData = (Map<String, Object>) doc.getData().get("loved");
+                        if (badgeData != null) {
+                            boolean isEarned = (boolean) badgeData.getOrDefault("isEarned", false);
+                            if (!isEarned) {
+                                Map<String, Object> update = new HashMap<>();
+                                Map<String, Object> lovedBadgeData = new HashMap<>();
+                                lovedBadgeData.put("title", "Loved");
+                                lovedBadgeData.put("description", "Receive a 5-star review from another user.");
+                                lovedBadgeData.put("isEarned", true);
+                                lovedBadgeData.put("progress", 1);
+                                lovedBadgeData.put("maxProgress", 1);
+                                lovedBadgeData.put("category", "Community");
+
+                                update.put("loved", lovedBadgeData);
+
+                                db.collection("badges")
+                                        .document(userId)
+                                        .update(update)
+                                        .addOnSuccessListener(aVoid -> {
+                                            Log.d("BadgeManager", "Loved badge awarded to user: " + userId);
+                                        })
+                                        .addOnFailureListener(e -> {
+                                            Log.e("BadgeManager", "Error awarding loved badge to user: " + userId, e);
+                                        });
+                            }
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("BadgeManager", "Error checking loved badge for user: " + userId, e);
+                });
+    }
+
+    private void updateCurrentUser() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user != null) {
+            String newUserId = user.getUid();
+            if (currentUserId != null && !newUserId.equals(currentUserId)) {
+                Log.d("BadgeManager", "User changed from " + currentUserId + " to " + newUserId);
+                currentUserId = newUserId;
+            } else {
+                currentUserId = newUserId;
+            }
+        } else {
+            currentUserId = null;
+        }
+    }
+    private void updateBadgeInFirebase(@NonNull Badge badge) {
+        updateCurrentUser();
+
+        if (currentUserId == null) return;
+
+        Map<String, Object> badgeData = new HashMap<>();
+        badgeData.put("title", badge.getTitle());
+        badgeData.put("description", badge.getDescription());
+        badgeData.put("isEarned", badge.isEarned());
+        badgeData.put("progress", badge.getProgress());
+        badgeData.put("maxProgress", badge.getMaxProgress());
+        badgeData.put("category", badge.getCategory());
+
+        Map<String, Object> update = new HashMap<>();
+        update.put(badge.getId(), badgeData);
+
+        db.collection("badges")
+                .document(currentUserId)
+                .set(update, SetOptions.merge())
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("BadgeManager", "Badge " + badge.getId() + " updated in Firebase");
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("BadgeManager", "Error updating badge " + badge.getId() + " in Firebase", e);
+                });
     }
 }

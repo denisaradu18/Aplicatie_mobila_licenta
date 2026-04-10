@@ -1,44 +1,52 @@
 package com.example.aplicatielicenta.product;
 
-import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Toast;
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 
-import com.example.aplicatielicenta.R;
-import com.google.android.gms.location.FusedLocationProviderClient;
-import com.google.android.gms.location.LocationServices;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.aplicatielicenta.databinding.ActivityLocationPickerBinding;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.android.material.button.MaterialButton;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.example.aplicatielicenta.R;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+
+import androidx.core.content.ContextCompat;
 
 public class LocationPickerActivity extends AppCompatActivity implements OnMapReadyCallback {
 
     private GoogleMap mMap;
-    private LatLng selectedLocation;
-    private MaterialButton btnSelectLocation;
+    private ActivityLocationPickerBinding binding;
+    private LatLng selectedLocation = null;
     private FusedLocationProviderClient fusedLocationProviderClient;
-    private Marker currentMarker;
+    private static final float DEFAULT_ZOOM = 15f;
+    private static final float ZOOM_DELTA = 1f;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_location_picker);
+        binding = ActivityLocationPickerBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
 
         fusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(this);
 
-        btnSelectLocation = findViewById(R.id.btn_select_location);
-        btnSelectLocation.setOnClickListener(v -> {
+        SupportMapFragment mapFragment = (SupportMapFragment)
+                getSupportFragmentManager().findFragmentById(R.id.map);
+        if (mapFragment != null) {
+            mapFragment.getMapAsync(this);
+        }
+
+        binding.btnConfirmLocation.setOnClickListener(v -> {
             if (selectedLocation != null) {
                 Intent resultIntent = new Intent();
                 resultIntent.putExtra("latitude", selectedLocation.latitude);
@@ -46,17 +54,13 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
                 setResult(RESULT_OK, resultIntent);
                 finish();
             } else {
-                Toast.makeText(this, "Te rog să alegi o locație!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Please select a location first", Toast.LENGTH_SHORT).show();
             }
         });
 
-        // Inițializează fragmentul Google Maps
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.map);
-        if (mapFragment != null) {
-            mapFragment.getMapAsync(this);
-        } else {
-            Toast.makeText(this, "Eroare la încărcarea hărții!", Toast.LENGTH_SHORT).show();
-        }
+        binding.btnBack.setOnClickListener(v -> finish());
+        binding.btnZoomIn.setOnClickListener(v -> zoomIn());
+        binding.btnZoomOut.setOnClickListener(v -> zoomOut());
     }
 
     @Override
@@ -65,46 +69,34 @@ public class LocationPickerActivity extends AppCompatActivity implements OnMapRe
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             mMap.setMyLocationEnabled(true);
-        } else {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+
+            fusedLocationProviderClient.getLastLocation().addOnSuccessListener(this, location -> {
+                if (location != null) {
+                    LatLng currentLocation = new LatLng(location.getLatitude(), location.getLongitude());
+                    mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLocation, DEFAULT_ZOOM));
+                }
+            });
         }
 
-        getDeviceLocation();
-
         mMap.setOnMapClickListener(latLng -> {
-            if (currentMarker != null) {
-                currentMarker.remove();
-            }
+            mMap.clear();
+            mMap.addMarker(new MarkerOptions().position(latLng).title("Selected Location"));
             selectedLocation = latLng;
-            currentMarker = mMap.addMarker(new MarkerOptions().position(latLng).title("Locație selectată"));
+            binding.btnConfirmLocation.setVisibility(View.VISIBLE);
         });
     }
 
-    private void getDeviceLocation() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            fusedLocationProviderClient.getLastLocation().addOnSuccessListener(this, location -> {
-                if (location != null) {
-                    selectedLocation = new LatLng(location.getLatitude(), location.getLongitude());
-                    mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(selectedLocation, 15));
-                    currentMarker = mMap.addMarker(new MarkerOptions().position(selectedLocation).title("Locația ta"));
-                } else {
-                    Toast.makeText(this, "Nu s-a putut obține locația", Toast.LENGTH_SHORT).show();
-                }
-            });
-        } else {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+    private void zoomIn() {
+        if (mMap != null) {
+            float currentZoom = mMap.getCameraPosition().zoom;
+            mMap.animateCamera(CameraUpdateFactory.zoomTo(currentZoom + ZOOM_DELTA));
         }
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 1) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                getDeviceLocation();
-            } else {
-                Toast.makeText(this, "Permisiunea pentru locație este necesară!", Toast.LENGTH_SHORT).show();
-            }
+    private void zoomOut() {
+        if (mMap != null) {
+            float currentZoom = mMap.getCameraPosition().zoom;
+            mMap.animateCamera(CameraUpdateFactory.zoomTo(currentZoom - ZOOM_DELTA));
         }
     }
 }

@@ -11,52 +11,41 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.aplicatielicenta.R;
 import com.example.aplicatielicenta.adapters.BadgeAdapter;
-import com.example.aplicatielicenta.adapters.BadgeCategoryAdapter;
 import com.example.aplicatielicenta.models.Badge;
 import com.example.aplicatielicenta.models.BadgeManager;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.OnBadgeClickListener {
 
     private RecyclerView recyclerViewBadges;
-    private BadgeCategoryAdapter categoryAdapter;
+    private BadgeAdapter badgeAdapter;
     private List<Badge> badgeList;
     private ProgressBar progressBarBadges;
     private TextView tvBadgeCount;
     String instruction;
-    private Map<String, List<Badge>> badgesByCategory;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_badges);
 
-        // Initialize views
         recyclerViewBadges = findViewById(R.id.recyclerViewBadges);
         progressBarBadges = findViewById(R.id.badgeProgressBar);
         tvBadgeCount = findViewById(R.id.badgeCountText);
 
-        // Setup RecyclerView
-        recyclerViewBadges.setLayoutManager(new LinearLayoutManager(this));
+        GridLayoutManager gridLayoutManager = new GridLayoutManager(this, 2);
+        recyclerViewBadges.setLayoutManager(gridLayoutManager);
 
-        // Initialize badge list and group by category
         initializeBadges();
-        groupBadgesByCategory();
 
-        // Create and set adapter
-        categoryAdapter = new BadgeCategoryAdapter(this, badgesByCategory, this);
-        recyclerViewBadges.setAdapter(categoryAdapter);
+        badgeAdapter = new BadgeAdapter(this, badgeList, this);
+        recyclerViewBadges.setAdapter(badgeAdapter);
 
-        // Update badge progress
         updateBadgeProgress();
     }
 
@@ -64,25 +53,18 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
         badgeList = BadgeManager.getInstance(this).getAllBadges();
     }
 
-    private void groupBadgesByCategory() {
-        badgesByCategory = new HashMap<>();
-
-        for (Badge badge : badgeList) {
-            String category = badge.getCategory();
-            if (!badgesByCategory.containsKey(category)) {
-                badgesByCategory.put(category, new ArrayList<>());
-            }
-            badgesByCategory.get(category).add(badge);
-        }
-    }
-
     private void updateBadgeProgress() {
         int earnedBadges = BadgeManager.getInstance(this).getEarnedBadgesCount();
         int totalBadges = badgeList.size();
         int progressPercentage = (totalBadges > 0) ? (earnedBadges * 100 / totalBadges) : 0;
 
+        progressBarBadges.setIndeterminate(false);
         progressBarBadges.setProgress(progressPercentage);
-        tvBadgeCount.setText(earnedBadges + "/" + totalBadges + " badges");
+
+        tvBadgeCount.setText(earnedBadges + "/" + totalBadges + " badges earned");
+
+        TextView titleText = findViewById(R.id.titleTextView);
+        titleText.setText("Achievements (" + earnedBadges + "/" + totalBadges + ")");
     }
 
     @Override
@@ -96,7 +78,6 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
         dialog.setContentView(R.layout.dialog_badge_details);
         dialog.setCancelable(true);
 
-        // Initialize dialog views
         ImageView ivBadgeIcon = dialog.findViewById(R.id.iv_badge_icon);
         TextView tvBadgeTitle = dialog.findViewById(R.id.tv_badge_title);
         TextView tvBadgeDescription = dialog.findViewById(R.id.tv_badge_description);
@@ -107,7 +88,6 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
         TextView tvEarnInstructions = dialog.findViewById(R.id.tv_earn_instructions);
         Button btnClose = dialog.findViewById(R.id.btn_close_dialog);
 
-        // Set badge icon and details
         ivBadgeIcon.setImageResource(badge.getIconResource());
         tvBadgeTitle.setText(badge.getTitle());
         switch (badge.getId()) {
@@ -130,11 +110,10 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
                 instruction = "Complete 10 successful transactions.";
                 break;
             default:
-                instruction = badge.getDescription(); // fallback
+                instruction = badge.getDescription();
         }
         tvBadgeDescription.setText(instruction);
 
-        // Configure status and progress based on earned status
         if (badge.isEarned()) {
             tvStatus.setVisibility(View.VISIBLE);
             progressContainer.setVisibility(View.GONE);
@@ -143,64 +122,62 @@ public class BadgesActivity extends AppCompatActivity implements BadgeAdapter.On
         } else {
             tvStatus.setVisibility(View.GONE);
             progressContainer.setVisibility(View.VISIBLE);
+            pbBadgeProgress.setIndeterminate(false);
             pbBadgeProgress.setProgress(badge.getProgressPercent());
 
-            // Set progress text based on badge type
-            String progressUnit = "";
+            String progressText = "";
+            String remainingText = "";
+            int remaining = badge.getMaxProgress() - badge.getProgress();
+
             switch (badge.getId()) {
                 case "recycler":
-                    progressUnit = " items";
+                    progressText = "You have posted " + badge.getProgress() + " out of " + badge.getMaxProgress() + " products";
+                    remainingText = "Post " + remaining + " more product" + (remaining != 1 ? "s" : "") + " to earn this badge!";
                     break;
                 case "sharer":
-                    progressUnit = " posts";
+                    progressText = "You have completed " + badge.getProgress() + " out of " + badge.getMaxProgress() + " transactions";
+                    remainingText = "Complete " + remaining + " more transaction" + (remaining != 1 ? "s" : "") + " to earn this badge!";
                     break;
                 case "streak":
-                    progressUnit = " days";
+                    progressText = "You've used the app for " + badge.getProgress() + " out of " + badge.getMaxProgress() + " consecutive days";
+                    remainingText = "Keep using the app for " + remaining + " more day" + (remaining != 1 ? "s" : "") + " to earn this badge!";
                     break;
                 case "loved":
-                    progressUnit = " likes";
+                    progressText = "You've received " + badge.getProgress() + " out of " + badge.getMaxProgress() + " 5-star reviews";
+                    remainingText = "Get " + remaining + " more 5-star review" + (remaining != 1 ? "s" : "") + " to earn this badge!";
                     break;
                 case "impact":
-                    progressUnit = " trades";
+                    progressText = "You've completed " + badge.getProgress() + " out of " + badge.getMaxProgress() + " successful transactions";
+                    remainingText = "Complete " + remaining + " more transaction" + (remaining != 1 ? "s" : "") + " to earn this badge!";
+                    break;
+                case "topuser":
+                    progressText = "Become one of the top 10% most active users";
+                    remainingText = "Keep being active on the platform to reach the top 10%!";
                     break;
                 default:
-                    progressUnit = "";
+                    progressText = "Your progress: " + badge.getProgress() + "/" + badge.getMaxProgress();
+                    remainingText = "Continue participating to earn this badge!";
             }
 
-            tvProgressText.setText(badge.getProgress() + "/" + badge.getMaxProgress() + progressUnit);
-
-            // Set instructions on how to earn
-            tvEarnInstructions.setText("Continue " +
-                    (badge.getId().equals("recycler") ? "recycling items" :
-                            badge.getId().equals("sharer") ? "sharing posts" :
-                                    badge.getId().equals("streak") ? "being active daily" :
-                                            badge.getId().equals("loved") ? "creating engaging content to get likes" :
-                                                    badge.getId().equals("impact") ? "making successful trades" :
-                                                            "participating in the community") +
-                    " to earn this badge!");
+            tvEarnInstructions.setText(progressText + "\n\n" + remainingText);
+            tvEarnInstructions.setTextSize(14);
         }
 
-        // Set close button click listener
         btnClose.setOnClickListener(v -> dialog.dismiss());
 
-        // Show dialog
         dialog.show();
     }
 
-    // Method to update badge progress - could be called from other parts of the app
     public void updateBadgeProgress(String badgeId, int progress) {
         for (Badge badge : badgeList) {
             if (badge.getId().equals(badgeId)) {
                 badge.setProgress(progress);
 
-                // Check if badge should be marked as earned
                 if (progress >= badge.getMaxProgress() && !badge.isEarned()) {
                     badge.setEarned(true);
-                    // You could add some celebration animation or notification here
                 }
 
-                // Update UI
-                categoryAdapter.updateData();
+                badgeAdapter.notifyDataSetChanged();
                 updateBadgeProgress();
                 break;
             }

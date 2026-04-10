@@ -6,6 +6,7 @@
     android:layout_margin="8dp"
     app:cardElevation="4dp"
     app:cardCornerRadius="12dp"
+    app:cardBackgroundColor="@color/eco_card"
     android:foreground="?attr/selectableItemBackground">
 
     <LinearLayout
@@ -21,7 +22,7 @@
             android:layout_height="56dp"
             android:src="@drawable/ic_user_avatar"
             android:contentDescription="Profile"
-            android:backgroundTint="@color/green"
+            android:background="@drawable/rounded_label_bg"
             android:scaleType="centerCrop"
             android:layout_marginEnd="12dp" />
 
@@ -38,7 +39,7 @@
                 android:text="Username"
                 android:textStyle="bold"
                 android:textSize="16sp"
-                android:textColor="@color/black" />
+                android:textColor="@color/eco_text_primary" />
 
             <TextView
                 android:id="@+id/text_email"
@@ -46,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:text="email@example.com"
                 android:textSize="14sp"
-                android:textColor="@color/gray" />
+                android:textColor="@color/eco_text_secondary" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -61,7 +62,13 @@
                     android:layout_height="wrap_content"
                     android:text="User"
                     android:textSize="12sp"
-                    app:chipBackgroundColor="@color/gray" />
+                    android:textColor="@color/eco_secondary"
+                    app:chipBackgroundColor="@color/eco_green_light"
+                    android:minWidth="80dp"
+                    android:minHeight="36dp"
+                    android:layout_marginEnd="8dp"
+                    android:gravity="center"
+                    android:textAlignment="center" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/text_status"
@@ -70,8 +77,13 @@
                     android:layout_height="wrap_content"
                     android:text="Active"
                     android:textColor="@android:color/white"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:minWidth="80dp"
+                    android:minHeight="36dp"
                     android:layout_marginStart="8dp"
-                    app:chipBackgroundColor="@color/green" />
+                    android:gravity="center"
+                    android:textAlignment="center" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -81,6 +93,7 @@
             android:layout_height="32dp"
             android:src="@drawable/ic_more_vert"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="More actions" />
+            android:contentDescription="More actions"
+            app:tint="@color/eco_text_secondary" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

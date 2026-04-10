@@ -11,7 +11,6 @@ public class Feedback {
     private long timestamp;
     private String receiverUserId;
 
-    // Constructor gol necesar pentru Firestore
     public Feedback() {}
 
     public Feedback(String feedbackId, String userId, String transactionId, String productId,
@@ -28,7 +27,6 @@ public class Feedback {
 
     }
 
-    // Getters și Setters
     public String getFeedbackId() {
         return feedbackId;
     }

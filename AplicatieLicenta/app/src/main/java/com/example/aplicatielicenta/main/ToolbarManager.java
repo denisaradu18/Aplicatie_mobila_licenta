@@ -79,8 +79,23 @@ public class ToolbarManager {
                 try {
                     List<Address> addresses = geocoder.getFromLocation(location.getLatitude(), location.getLongitude(), 1);
                     if (!addresses.isEmpty()) {
-                        String loc = addresses.get(0).getSubLocality() + ", " + addresses.get(0).getLocality();
-                        locationText.setText(loc);
+                        Address address = addresses.get(0);
+                        String subLocality = address.getSubLocality();
+                        String locality = address.getLocality();
+
+                        String locationDisplay = "";
+                        if (subLocality != null && !subLocality.isEmpty()) {
+                            locationDisplay = subLocality;
+                            if (locality != null && !locality.isEmpty()) {
+                                locationDisplay += ", " + locality;
+                            }
+                        } else if (locality != null && !locality.isEmpty()) {
+                            locationDisplay = locality;
+                        } else {
+                            locationDisplay = "Current location";
+                        }
+
+                        locationText.setText(locationDisplay);
                     }
                 } catch (IOException e) {
                     locationText.setText("Location error");

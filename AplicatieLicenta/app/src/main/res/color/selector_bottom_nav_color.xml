@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Culoare activă (selectat) -->
+    <item android:color="@color/eco_primary" android:state_checked="true" />
+
+    <!-- Culoare inactivă (neselectat) -->
+    <item android:color="@color/eco_text_secondary" android:state_checked="false" />
+</selector>

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/eco_secondary">
 
     <androidx.appcompat.widget.SearchView
         android:id="@+id/searchView_users"
@@ -11,54 +11,155 @@
         android:layout_height="wrap_content"
         android:queryHint="Search users..."
         android:layout_margin="16dp"
+        style="@style/AdminSearchView"
+        app:iconTint="@color/eco_secondary"
         app:iconifiedByDefault="false"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toStartOf="@+id/btn_filter_users" />
 
-    <LinearLayout
-        android:id="@+id/user_stats_container"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_filter_users"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        app:icon="@drawable/ic_filter"
+        app:iconTint="@color/white"
+        android:layout_marginEnd="16dp"
+        app:cornerRadius="8dp"
+        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+        app:layout_constraintTop_toTopOf="@id/searchView_users"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/searchView_users" />
+
+    <HorizontalScrollView
+        android:id="@+id/filter_panel_users"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:padding="8dp"
-        android:background="@color/green"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:scrollbars="none"
+        android:visibility="gone"
+        android:background="@color/eco_primary_dark"
+        app:layout_constraintTop_toBottomOf="@id/searchView_users"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toEndOf="parent"
+        android:elevation="4dp">
 
-        <TextView
-            android:id="@+id/text_total_users"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Total: 0"
-            android:textStyle="bold"
-            android:padding="8dp"
-            android:textColor="@color/black" />
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <TextView
-            android:id="@+id/text_admin_users"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Admins: 0"
-            android:padding="8dp"
-            android:textColor="@color/black" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="User Type"
+                android:textStyle="bold"
+                android:textColor="@color/white" />
 
-        <TextView
-            android:id="@+id/text_banned_users"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Banned: 0"
-            android:padding="8dp"
-            android:textColor="@color/black" />
-    </LinearLayout>
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_user_type"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleSelection="false">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_regular_users"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Regular Users"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:textColor="@color/white"
+                    android:checked="true"
+                    style="@style/Widget.MaterialComponents.Chip.Filter" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_admin_users"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Admin Users"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:textColor="@color/white"
+                    android:checked="true"
+                    style="@style/Widget.MaterialComponents.Chip.Filter" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Account Status"
+                android:textStyle="bold"
+                android:layout_marginTop="16dp"
+                android:textColor="@color/white" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_user_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleSelection="false">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_active_users"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Active Users"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:textColor="@color/white"
+                    android:checked="true"
+                    style="@style/Widget.MaterialComponents.Chip.Filter" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_banned_users"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Banned Users"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:textColor="@color/white"
+                    android:checked="true"
+                    style="@style/Widget.MaterialComponents.Chip.Filter" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sort By"
+                android:textStyle="bold"
+                android:layout_marginTop="16dp"
+                android:textColor="@color/white" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_user_sort"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleSelection="true"
+                app:selectionRequired="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_sort_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Name"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:textColor="@color/white"
+                    android:checked="true"
+                    style="@style/Widget.MaterialComponents.Chip.Choice" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_sort_email"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Email"
+                    app:chipBackgroundColor="@color/eco_primary"
+                    android:textColor="@color/white"
+                    style="@style/Widget.MaterialComponents.Chip.Choice" />
+            </com.google.android.material.chip.ChipGroup>
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh_users"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintTop_toBottomOf="@id/searchView_users"
+        app:layout_constraintTop_toBottomOf="@id/filter_panel_users"
         app:layout_constraintBottom_toTopOf="@id/user_stats_container"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -71,6 +172,44 @@
             android:clipToPadding="false" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
+    <LinearLayout
+        android:id="@+id/user_stats_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="8dp"
+        android:background="@color/eco_primary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
+            android:id="@+id/text_total_users"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Total: 0"
+            android:textStyle="bold"
+            android:padding="8dp"
+            android:textColor="@color/eco_text_primary" />
+
+        <TextView
+            android:id="@+id/text_admin_users"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Admins: 0"
+            android:padding="8dp"
+            android:textColor="@color/eco_text_primary" />
+
+        <TextView
+            android:id="@+id/text_banned_users"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Banned: 0"
+            android:padding="8dp"
+            android:textColor="@color/eco_text_primary" />
+    </LinearLayout>
+
     <ProgressBar
         android:id="@+id/progressBar_users"
         style="?android:attr/progressBarStyleLarge"
@@ -81,4 +220,5 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

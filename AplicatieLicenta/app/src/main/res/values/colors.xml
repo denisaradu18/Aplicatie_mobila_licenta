@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
+    <color name="black">#000000</color>
     <color name="white">#FFFFFFFF</color>
 
     <color name="button_stroke_color">#DDDDDD</color>
@@ -11,7 +11,6 @@
     <color name="primaryDark">#388E3C</color>     <!-- Verde închis -->
     <color name="accent">#FFC107</color>
     <color name="teal_700">#018786</color>
-
 
     <color name="accent_color">#2E7D32</color>
     <color name="textPrimary">#212121</color>
@@ -37,16 +36,51 @@
     <!-- Progress Colors -->
     <color name="progress_track">#E8F5E9</color>
     <color name="progress_locked">#DDDDDD</color>
-
+    <color name="eco_divider">#E0E0E0</color>
+    <color name="eco_light_background">#F5F5F5</color>
     <!-- UI Elements -->
     <color name="ripple_color">#E0E0E0</color>
     <color name="chip_background">#E8F5E9</color>
     <!-- State colors for chips -->
     <color name="chip_selected">#4CAF50</color>
     <color name="chip_unselected">#FFFFFF</color>
+             <!-- Verde deschis, accentuat -->
+    <color name="eco_secondary">#0D1F16</color>           <!-- Fundal închis, aproape negru -->
+    <color name="eco_card">#263D32</color>
+    <color name="eco_text_primary">#E4D29B</color>    <!-- Gălbui deschis pentru text -->
+    <color name="eco_text_secondary">#B4B4A7</color>  <!-- Gri deschis pentru text secundar -->
+    <color name="eco_primary">#3B8C40</color>         <!-- Verde închis pentru accentul principal -->
+    <color name="eco_primary_dark">#2A6B30</color>    <!-- Verde mai închis pentru fundal filtre -->
+    <color name="eco_green_light">#A7D5A7</color>     <!-- Verde deschis pentru chip-uri -->
+    <!-- Text secundar, galben ușor murdar -->
+    <color name="eco_error">#FF5F5F</color>         <!-- Verde deschis suplimentar (pentru borduri, iconițe etc.) -->
+    <color name="eco_neutral1">#C1C1C1</color>     <!-- gri deschis -->
+    <color name="eco_accent">#66BB6A</color>      <!-- verde accent deschis -->
+    <color name="eco_warning">#FFA726</color>      <!-- orange for warnings -->
+    <color name="eco_warning_background">#1A2E1A
+    </color>      <!-- dark background for warning card -->
 
-
-
-
+    <!-- Map Colors -->
+    <color name="map_bg_dark">#1A2E1A</color>
+    <color name="map_accent">#4CAF50</color>
+    <color name="map_shadow">#142214</color>
+    <color name="map_search_bg">#661E2D1E</color>
+    <color name="map_control_stroke">#3D8B3D</color>
+    <color name="map_marker_primary">#4CAF50</color>      <!-- Primary eco green -->
+    <color name="map_marker_secondary">#66BB6A</color>    <!-- Secondary eco green -->
+    <color name="map_marker_food">#FFD54F</color>         <!-- Warm golden yellow for Food -->
+    <color name="map_marker_nonfood">#81C784</color>      <!-- Fresh light green for Non-Food -->
+    <color name="map_marker_shadow">#40000000</color>     <!-- Darker shadow -->
+    <color name="map_marker_border">#FFFFFF</color>       <!-- White border for contrast -->
+    <color name="map_marker_center">#FFF8E1</color>       <!-- Light cream center -->
+    <color name="map_marker_accent_food">#FFC107</color>  <!-- Accent amber for food glow -->
+    <color name="map_marker_accent_nonfood">#66BB6A</color> <!-- Accent green for non-food glow -->
+    <color name="map_card_bg">#CC1E2D1E</color>
+    <color name="map_text">#8EC98E</color>
+    <color name="dialog_button_color">#007bff</color>
+    <color name="text_input_color">#66d9ef</color>
+    <color name="dialog_positive">#4CAF50</color>
+    <color name="dialog_negative">#F44336</color>
+    <color name="dialog_button_bg">#E8F5E9</color>
 
 </resources>

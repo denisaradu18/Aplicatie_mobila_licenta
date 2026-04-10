@@ -13,7 +13,6 @@ public class Badge implements Serializable {
     private String category;
 
     public Badge() {
-        // Empty constructor for Firebase
     }
 
     public Badge(String id, String title, String description, boolean isEarned, int progress, int maxProgress, int iconResource) {
@@ -39,18 +38,22 @@ public class Badge implements Serializable {
     }
 
     private String getCategoryFromId(String id) {
-        if (id.equals("recycler") || id.equals("eco_hero") || id.equals("zero_waste")) {
-            return "Sustainability";
-        } else if (id.equals("sharer") || id.equals("loved") || id.equals("trusted") || id.equals("community_leader")) {
-            return "Community";
-        } else if (id.equals("streak") || id.equals("super_streak")) {
-            return "Activity";
-        } else if (id.equals("impact") || id.equals("topuser") || id.equals("food_saver")) {
-            return "Impact";
-        } else if (id.equals("early_bird")) {
-            return "Special";
+        switch (id) {
+            case "recycler":
+                return "Productivity";
+            case "sharer":
+                return "Community";
+            case "loved":
+                return "Community";
+            case "streak":
+                return "Activity";
+            case "impact":
+                return "Impact";
+            case "topuser":
+                return "Achievement";
+            default:
+                return "Other";
         }
-        return "Other";
     }
 
     public String getId() {

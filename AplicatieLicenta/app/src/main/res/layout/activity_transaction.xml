@@ -6,32 +6,34 @@
     android:id="@+id/transactionRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/eco_secondary"
     tools:context=".transaction.TransactionsActivity">
 
-    <!-- Lista cu tranzacții -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/transactionsRecyclerView"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:padding="12dp"
+        android:clipToPadding="false"
+        android:scrollbars="vertical"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         tools:listitem="@layout/item_transaction" />
 
-    <!-- Text afișat când nu există tranzacții -->
     <TextView
         android:id="@+id/emptyStateTextView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Nu ai nicio tranzacție momentan"
+        android:text="🌱 Nu ai nicio tranzacție momentan"
         android:textSize="16sp"
-        android:textColor="@color/black"
+        android:textColor="@color/eco_text_secondary"
+        android:fontFamily="sans-serif-medium"
+        android:padding="16dp"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>

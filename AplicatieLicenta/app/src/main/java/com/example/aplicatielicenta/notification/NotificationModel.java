@@ -12,20 +12,15 @@ public class NotificationModel {
     private Boolean read;
     private Boolean feedbackProvided;
     private String fromUserId;
-    private String status; // ADD THIS
+    private String status;
     private String pickupTime;
-
-
+    private String initialMessage;
     private String otherUserName;
     private String otherUserId;
     private String toUserId;
     private String productName;
-    private Boolean requestResponded; // dacă utilizatorul a răspuns deja
-
-    // Constructor gol pentru Firestore
+    private Boolean requestResponded;
     public NotificationModel() {}
-
-    // Getters and Setters pentru toate câmpurile
     public String getNotificationId() {
         return notificationId;
     }
@@ -166,5 +161,13 @@ public class NotificationModel {
 
     public void setFromUserId(String fromUserId) {
         this.fromUserId = fromUserId;
+    }
+
+    public String getInitialMessage() {
+        return initialMessage;
+    }
+
+    public void setInitialMessage(String initialMessage) {
+        this.initialMessage = initialMessage;
     }
 }

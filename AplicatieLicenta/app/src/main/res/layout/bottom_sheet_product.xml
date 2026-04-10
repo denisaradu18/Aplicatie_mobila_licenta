@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:padding="16dp"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@color/eco_card">
 
     <ImageView
         android:id="@+id/bottom_image"
         android:layout_width="match_parent"
         android:layout_height="180dp"
         android:scaleType="centerCrop"
-        android:src="@drawable/placeholder_image" />
+        android:src="@drawable/placeholder_image"
+        android:background="@drawable/rounded_image_bg"
+        android:contentDescription="Product image" />
 
     <TextView
         android:id="@+id/bottom_title"
@@ -19,23 +23,24 @@
         android:text="Titlu produs"
         android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginTop="8dp"/>
+        android:textColor="@color/eco_text_primary"
+        android:layout_marginTop="8dp" />
 
     <TextView
         android:id="@+id/bottom_description"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Descriere scurtă"
-        android:textColor="#666"
-        android:layout_marginTop="4dp"/>
+        android:textColor="@color/eco_text_secondary"
+        android:textSize="14sp"
+        android:layout_marginTop="4dp" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/bottom_button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Vezi detalii"
-        android:layout_marginTop="12dp"
-        android:backgroundTint="@color/teal_700"
-        android:textColor="@android:color/white"/>
+        style="@style/Widget.EcoModern.Button"
+        android:layout_marginTop="12dp" />
 
 </LinearLayout>

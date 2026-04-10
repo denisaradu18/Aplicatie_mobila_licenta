@@ -2,6 +2,7 @@ package com.example.aplicatielicenta.adapters;
 
 import android.content.Intent;
 import android.util.Log;
+import java.util.Arrays;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,20 +41,29 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
     private boolean isInactiveMode;
 
+    private OnFavoriteRemovedListener onFavoriteRemovedListener;
 
-    // Constructor pentru mod inactiv
+    public interface OnFavoriteRemovedListener {
+        void onFavoriteRemoved(String productId);
+    }
+
+    public void setOnFavoriteRemovedListener(OnFavoriteRemovedListener listener) {
+        this.onFavoriteRemovedListener = listener;
+    }
+
     public ProductAdapter(List<Product> productList, double userLatitude, double userLongitude, boolean isInactiveMode) {
         this(productList, userLatitude, userLongitude);
         this.isInactiveMode = isInactiveMode;
     }
 
-    // Constructor pentru mod normal
     public ProductAdapter(List<Product> productList, double userLatitude, double userLongitude) {
         this.productList = productList;
         this.userLatitude = userLatitude;
         this.userLongitude = userLongitude;
         this.currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
-        loadFavorites(); // 🔥 apelăm aici
+
+        Log.d("ProductAdapter", "ProductAdapter initialized, loading favorites...");
+        loadFavorites();
     }
 
 
@@ -71,27 +81,36 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         Product product = productList.get(position);
 
         holder.titleTextView.setText(product.getTitle());
-        // 🔍 Debugging: Afișează în Logcat dacă username-ul este setat corect
-        Log.d("ProductAdapter", "📌 Produs: " + product.getTitle() + " | Username: " + product.getUsername());
+        Log.d("ProductAdapter", "Produs: " + product.getTitle() + " | Username: " + product.getUsername());
 
-        // Setează username-ul
         if (product.getUsername() == null || product.getUsername().isEmpty()) {
             holder.usernameTextView.setText("Posted by: Unknown");
         } else {
             holder.usernameTextView.setText("Posted by: " + product.getUsername());
         }
 
-// 🔥 Setează RATING utilizator
         FirebaseFirestore db = FirebaseFirestore.getInstance();
-        if (product.getUserId() != null) if (product.getUserId() != null) {
-            db.collection("feedback")
+        if (product.getUserId() != null) {
+            holder.userRatingTextView.setVisibility(View.VISIBLE);
+            holder.userRatingTextView.setText("Loading...");
+
+            new Thread(() -> {
+                db.collection("feedback")
                     .whereEqualTo("receiverUserId", product.getUserId())
                     .get()
                     .addOnSuccessListener(query -> {
+                        if (holder.getAdapterPosition() != position) {
+                            return;
+                        }
+
                         int count = query.size();
                         if (count == 0) {
-                            holder.userRatingTextView.setVisibility(View.VISIBLE);
-                            holder.userRatingTextView.setText("⭐ No feedback yet");
+                            holder.itemView.post(() -> {
+                                if (holder.getAdapterPosition() == position) {
+                                    holder.userRatingTextView.setVisibility(View.VISIBLE);
+                                    holder.userRatingTextView.setText("⭐ No feedback yet");
+                                }
+                            });
                             return;
                         }
 
@@ -104,28 +123,35 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
                         }
 
                         float avg = total / count;
-                        holder.userRatingTextView.setVisibility(View.VISIBLE);
-                        holder.userRatingTextView.setText(String.format("⭐ %.1f (%d reviews)", avg, count));
+                        final String ratingText = String.format("⭐ %.1f (%d reviews)", avg, count);
+
+                        holder.itemView.post(() -> {
+                            if (holder.getAdapterPosition() == position) {
+                                holder.userRatingTextView.setVisibility(View.VISIBLE);
+                                holder.userRatingTextView.setText(ratingText);
+                            }
+                        });
                     })
                     .addOnFailureListener(e -> {
-                        holder.userRatingTextView.setVisibility(View.VISIBLE);
-                        holder.userRatingTextView.setText("⭐ Feedback unavailable");
+                        holder.itemView.post(() -> {
+                            if (holder.getAdapterPosition() == position) {
+                                holder.userRatingTextView.setVisibility(View.VISIBLE);
+                                holder.userRatingTextView.setText("⭐ Feedback unavailable");
+                            }
+                        });
                     });
+            }).start();
         } else {
             holder.userRatingTextView.setVisibility(View.GONE);
         }
 
-
-
-
-        // Debugging: Afișăm în log coordonatele produsului și utilizatorului
         Log.d("ProductAdapter", "User Location: Lat = " + userLatitude + ", Lng = " + userLongitude);
         Log.d("ProductAdapter", "Product Location: Lat = " + product.getLatitude() + ", Lng = " + product.getLongitude());
 
         if (userLatitude != 0.0 && userLongitude != 0.0 &&
                 product.getLatitude() != 0.0 && product.getLongitude() != 0.0) {
             double distance = calculateDistance(userLatitude, userLongitude, product.getLatitude(), product.getLongitude());
-            Log.d("ProductAdapter", "Calculated Distance: " + distance + " km"); // Verificăm distanța în log
+            Log.d("ProductAdapter", "Calculated Distance: " + distance + " km");
             holder.distanceTextView.setText(String.format("%.1f km", distance));
         } else {
             Log.e("ProductAdapter", "Locația utilizatorului sau a produsului este invalidă!");
@@ -154,8 +180,8 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
                 intent.putExtra("pickupInstructions", product.getPickupInstructions());
                 intent.putExtra("latitude", product.getLatitude());
                 intent.putExtra("longitude", product.getLongitude());
-                intent.putExtra("expirationDate", product.getExpirationDate()); // ✅
-                intent.putExtra("quantity", product.getQuantity());             // ✅
+                intent.putExtra("expirationDate", product.getExpirationDate());
+                intent.putExtra("quantity", product.getQuantity());
 
                 String listForDaysStr = product.getListForDays();
                 if (listForDaysStr != null) {
@@ -170,8 +196,10 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             });
         } else {
             holder.editButton.setVisibility(View.GONE);
+            if (!isInactiveMode) {
+                holder.favoriteButton.setVisibility(View.VISIBLE);
+            }
         }
-
 
         if (product.getImageUrls() != null && !product.getImageUrls().isEmpty()) {
 
@@ -182,55 +210,41 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
                     .load(firstImageUrl)
                     .placeholder(R.drawable.placeholder_image)
                     .error(R.drawable.error_image)
+                    .dontAnimate()
+                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                     .into(holder.productImageView);
         } else {
             Log.w("ProductAdapter", "No images available for product: " + product.getTitle());
             holder.productImageView.setImageResource(R.drawable.placeholder_image);
         }
+
         if (favoriteProducts.contains(product.getId())) {
             holder.favoriteButton.setImageResource(R.drawable.ic_star_filled);
         } else {
             holder.favoriteButton.setImageResource(R.drawable.ic_star_border);
         }
 
-
         holder.favoriteButton.setOnClickListener(v -> {
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
+            Log.d("ProductAdapter", " Favorite button clicked for product: " + product.getTitle());
+            Log.d("ProductAdapter", " Product ID: " + product.getId());
+            Log.d("ProductAdapter", " Current favorite status: " + favoriteProducts.contains(product.getId()));
+            debugFavoritesState();
+            if (isProductExpired(product)) {
+                Toast.makeText(holder.itemView.getContext(), "This product has expired and cannot be favorited", Toast.LENGTH_SHORT).show();
+                if (favoriteProducts.contains(product.getId())) {
+                    removeFromFavorites(product.getId(), holder);
+                }
+                return;
+            }
+
             if (favoriteProducts.contains(product.getId())) {
-                db.collection("favorites")
-                        .whereEqualTo("userId", userId)
-                        .whereEqualTo("productId", product.getId())
-                        .get()
-                        .addOnSuccessListener(querySnapshot -> {
-                            if (!querySnapshot.isEmpty()) {
-                                for (QueryDocumentSnapshot document : querySnapshot) {
-                                    document.getReference().delete();
-                                }
-                                favoriteProducts.remove(product.getId());
-                                holder.favoriteButton.setImageResource(R.drawable.ic_star_border);
-                                Toast.makeText(holder.itemView.getContext(), "Removed from favorites", Toast.LENGTH_SHORT).show();
-                            } else {
-                                Log.e("Favorites", "Favorite not found in Firebase!");
-                            }
-                        });
+                Log.d("ProductAdapter", "Removing from favorites: " + product.getTitle());
+                removeFromFavorites(product.getId(), holder);
             } else {
-
-                HashMap<String, Object> favorite = new HashMap<>();
-                favorite.put("userId", userId);
-                favorite.put("productId", product.getId());
-                favorite.put("title", product.getTitle());
-
-                favorite.put("imageUrl", product.getImageUrls() != null && !product.getImageUrls().isEmpty() ?
-                        product.getImageUrls().get(0) : null);
-
-                db.collection("favorites")
-                        .add(favorite)
-                        .addOnSuccessListener(documentReference -> {
-                            favoriteProducts.add(product.getId());
-                            holder.favoriteButton.setImageResource(R.drawable.ic_star_filled);
-                            Toast.makeText(holder.itemView.getContext(), "Added to favorites", Toast.LENGTH_SHORT).show();
-                        });
+                Log.d("ProductAdapter", "Adding to favorites: " + product.getTitle());
+                addToFavorites(product, holder);
             }
         });
 
@@ -257,15 +271,21 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         });
         if (isInactiveMode) {
             holder.itemView.setAlpha(0.5f);
-            if (product.getUserId() == null || !product.getUserId().equals(currentUserId)) {
-                holder.favoriteButton.setVisibility(View.GONE);
-            }
+            holder.favoriteButton.setVisibility(View.GONE);
             holder.editButton.setVisibility(View.GONE);
 
             holder.usernameTextView.setText("Inactiv / Vândut");
             holder.distanceTextView.setText("Indisponibil");
         } else {
+            holder.itemView.setAlpha(1.0f);
             holder.usernameTextView.setText("Posted by: " + product.getUsername());
+            if (product.getUserId() != null && product.getUserId().equals(currentUserId)) {
+                holder.editButton.setVisibility(View.VISIBLE);
+                holder.favoriteButton.setVisibility(View.GONE);
+            } else {
+                holder.editButton.setVisibility(View.GONE);
+                holder.favoriteButton.setVisibility(View.VISIBLE);
+            }
         }
         holder.usernameTextView.setOnClickListener(v -> {
             Intent intent = new Intent(v.getContext(), UserProfileActivity.class);
@@ -273,12 +293,47 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
             v.getContext().startActivity(intent);
         });
 
-
-
+        verifyFavoriteStateInFirebase(product.getId(), holder);
     }
+
+    private void verifyFavoriteStateInFirebase(String productId, ProductViewHolder holder) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+        Log.d("ProductAdapter", "Verifying favorite state in Firebase for product: " + productId);
+
+        db.collection("favorites")
+                .whereEqualTo("productId", productId)
+                .whereEqualTo("userId", userId)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    boolean existsInFirebase = !queryDocumentSnapshots.isEmpty();
+                    boolean existsInMemory = favoriteProducts.contains(productId);
+
+                    Log.d("ProductAdapter", "Firebase state: " + existsInFirebase + ", Memory state: " + existsInMemory);
+
+                    if (existsInFirebase != existsInMemory) {
+                        Log.w("ProductAdapter", "State mismatch detected! Syncing...");
+                        if (existsInFirebase) {
+                            favoriteProducts.add(productId);
+                            holder.favoriteButton.setImageResource(R.drawable.ic_star_filled);
+                        } else {
+                            favoriteProducts.remove(productId);
+                            holder.favoriteButton.setImageResource(R.drawable.ic_star_border);
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("ProductAdapter", "Failed to verify favorite state", e);
+                });
+    }
+
     public void loadFavorites() {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         String userId = FirebaseAuth.getInstance().getCurrentUser() != null ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
+
+        Log.d("ProductAdapter", "Starting loadFavorites");
+        Log.d("ProductAdapter", " User ID: " + userId);
 
         if (userId == null) {
             Log.e("ProductAdapter", "User not logged in, can't load favorites");
@@ -289,17 +344,51 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
                 .whereEqualTo("userId", userId)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
+                    Log.d("ProductAdapter", "loadFavorites query successful, found " + queryDocumentSnapshots.size() + " favorites");
+
+                    favoriteProducts.clear();
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                         String productId = doc.getString("productId");
                         if (productId != null) {
                             favoriteProducts.add(productId);
+                            Log.d("ProductAdapter", "Added favorite: " + productId);
                         }
                     }
-                    notifyDataSetChanged(); // după ce ai încărcat favoritele, reafișezi produsele
+
+                    Log.d("ProductAdapter", "loadFavorites completed, total favorites: " + favoriteProducts.size());
+                    notifyDataSetChanged();
                 })
-                .addOnFailureListener(e -> Log.e("ProductAdapter", "Failed to load favorites", e));
+                .addOnFailureListener(e -> {
+                    Log.e("ProductAdapter", "Failed to load favorites", e);
+                });
     }
 
+    private boolean isProductExpired(Product product) {
+        try {
+            if (product.getPostedAt() != null && product.getListForDays() != null) {
+                String listForDays = product.getListForDays();
+                if (listForDays.toLowerCase().contains("permanent")) {
+                    return false;
+                }
+                String[] parts = listForDays.split(" ");
+                if (parts.length > 0) {
+                    int totalDaysListed = Integer.parseInt(parts[0]);
+
+                    long postedTimeMillis = product.getPostedAt().toDate().getTime();
+                    long currentTimeMillis = System.currentTimeMillis();
+                    long elapsedMillis = currentTimeMillis - postedTimeMillis;
+
+                    long totalListingMillis = totalDaysListed * 24 * 60 * 60 * 1000L;
+
+                    return elapsedMillis > totalListingMillis;
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            Log.e("ProductAdapter", "Error checking if product is expired", e);
+            return false;
+        }
+    }
 
     @Override
     public int getItemCount() {
@@ -308,13 +397,11 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
     public void updateList(List<Product> newList) {
         if (newList == null) {
-            Log.e("ProductAdapter", "❌ Lista de produse este null!");
+            Log.e("ProductAdapter", " Lista de produse este null!");
             return;
         }
 
-        Log.d("ProductAdapter", "🔄 Update list: primim " + newList.size() + " produse");
-
-        // NU goli înainte de backup
+        Log.d("ProductAdapter", "Update list: primim " + newList.size() + " produse");
         List<Product> tempList = new ArrayList<>(newList);
 
         originalProductList.clear();
@@ -325,7 +412,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
         notifyDataSetChanged();
 
-        Log.d("ProductAdapter", "✅ Adapter updated with " + productList.size() + " items");
+        Log.d("ProductAdapter", "Adapter updated with " + productList.size() + " items");
     }
 
 
@@ -343,11 +430,131 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         notifyDataSetChanged();
     }
 
+    private void removeFromFavorites(String productId, ProductViewHolder holder) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+        Log.d("ProductAdapter", "Starting removeFromFavorites for product: " + productId);
+        Log.d("ProductAdapter", "User ID: " + userId);
+
+        db.collection("favorites")
+                .whereEqualTo("productId", productId)
+                .whereEqualTo("userId", userId)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    Log.d("ProductAdapter", "Query successful, found " + queryDocumentSnapshots.size() + " documents");
+
+                    if (!queryDocumentSnapshots.isEmpty()) {
+                        String favoriteDocId = queryDocumentSnapshots.getDocuments().get(0).getId();
+                        Log.d("ProductAdapter", "🗑Deleting favorite document: " + favoriteDocId);
+
+                        db.collection("favorites")
+                                .document(favoriteDocId)
+                                .delete()
+                                .addOnSuccessListener(unused -> {
+                                    Log.d("ProductAdapter", "Successfully deleted from Firebase");
+
+                                    favoriteProducts.remove(productId);
+                                    holder.favoriteButton.setImageResource(R.drawable.ic_star_border);
+
+                                    if (onFavoriteRemovedListener != null) {
+                                        onFavoriteRemovedListener.onFavoriteRemoved(productId);
+                                    }
+
+                                    Toast.makeText(holder.itemView.getContext(), "Removed from favorites", Toast.LENGTH_SHORT).show();
+                                    Log.d("ProductAdapter", "removeFromFavorites completed successfully");
+
+                                    loadFavorites();
+                                })
+                                .addOnFailureListener(e -> {
+                                    Log.e("ProductAdapter", "Failed to delete from Firebase", e);
+                                    Toast.makeText(holder.itemView.getContext(), "Failed to remove from favorites", Toast.LENGTH_SHORT).show();
+                                });
+                    } else {
+                        Log.w("ProductAdapter", "No favorite document found to delete");
+                        favoriteProducts.remove(productId);
+                        holder.favoriteButton.setImageResource(R.drawable.ic_star_border);
+                        Toast.makeText(holder.itemView.getContext(), "Removed from favorites", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("ProductAdapter", "Failed to query favorites", e);
+                    Toast.makeText(holder.itemView.getContext(), "Failed to process favorites", Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    private void addToFavorites(Product product, ProductViewHolder holder) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+        Log.d("ProductAdapter", "Starting addToFavorites for product: " + product.getTitle());
+        Log.d("ProductAdapter", "Product ID: " + product.getId());
+        Log.d("ProductAdapter", "User ID: " + userId);
+
+        HashMap<String, Object> favorite = new HashMap<>();
+        favorite.put("productId", product.getId());
+        favorite.put("title", product.getTitle());
+        favorite.put("imageUrl", product.getImageUrls() != null && !product.getImageUrls().isEmpty() ?
+                product.getImageUrls().get(0) : null);
+        favorite.put("userId", userId);
+        favorite.put("timestamp", System.currentTimeMillis());
+
+        db.collection("favorites")
+                .add(favorite)
+                .addOnSuccessListener(documentReference -> {
+                    Log.d("ProductAdapter", "Successfully added to Firebase with ID: " + documentReference.getId());
+
+                    favoriteProducts.add(product.getId());
+                    holder.favoriteButton.setImageResource(R.drawable.ic_star_filled);
+                    Toast.makeText(holder.itemView.getContext(), "Added to favorites", Toast.LENGTH_SHORT).show();
+
+                    Log.d("ProductAdapter", "addToFavorites completed successfully");
+
+                    loadFavorites();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("ProductAdapter", "Failed to add to Firebase", e);
+                    Toast.makeText(holder.itemView.getContext(), "Failed to add to favorites", Toast.LENGTH_SHORT).show();
+                });
+    }
 
     private double calculateDistance(double userLat, double userLng, double productLat, double productLng) {
         float[] results = new float[1];
         Location.distanceBetween(userLat, userLng, productLat, productLng, results);
         return results[0] / 1000;
+    }
+
+    public void refreshFavoriteStatus(String productId) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String userId = FirebaseAuth.getInstance().getCurrentUser() != null ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
+
+        if (userId == null) {
+            Log.e("ProductAdapter", "User not logged in, can't refresh favorite status");
+            return;
+        }
+
+        db.collection("favorites")
+                .whereEqualTo("userId", userId)
+                .whereEqualTo("productId", productId)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    if (queryDocumentSnapshots.isEmpty()) {
+                        favoriteProducts.remove(productId);
+                    } else {
+                        favoriteProducts.add(productId);
+                    }
+                    notifyDataSetChanged();
+                })
+                .addOnFailureListener(e -> Log.e("ProductAdapter", "Failed to refresh favorite status", e));
+    }
+
+    public void debugFavoritesState() {
+        Log.d("ProductAdapter", "=== FAVORITES DEBUG STATE ===");
+        Log.d("ProductAdapter", "Total favorites in memory: " + favoriteProducts.size());
+        for (String productId : favoriteProducts) {
+            Log.d("ProductAdapter", "Favorite: " + productId);
+        }
+        Log.d("ProductAdapter", "=== END DEBUG STATE ===");
     }
 
     public static class ProductViewHolder extends RecyclerView.ViewHolder {

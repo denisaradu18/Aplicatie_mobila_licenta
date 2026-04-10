@@ -50,7 +50,6 @@ public class BadgeAdapter extends RecyclerView.Adapter<BadgeAdapter.BadgeViewHol
         holder.ivBadgeIcon.setImageResource(badge.getIconResource());
 
         if (badge.isEarned()) {
-            // Badge is earned
             holder.flBadgeBackground.setBackgroundResource(R.drawable.bg_badge_earned);
             holder.ivBadgeIcon.setAlpha(1.0f);
             holder.ivLock.setVisibility(View.GONE);
@@ -61,18 +60,41 @@ public class BadgeAdapter extends RecyclerView.Adapter<BadgeAdapter.BadgeViewHol
             holder.progressContainer.setVisibility(View.GONE);
             holder.tvStatus.setVisibility(View.VISIBLE);
         } else {
-            // Badge is locked/in progress
             holder.flBadgeBackground.setBackgroundResource(R.drawable.bg_badge_locked);
             holder.ivBadgeIcon.setAlpha(0.5f);
             holder.ivLock.setVisibility(View.VISIBLE);
             holder.progressContainer.setVisibility(View.VISIBLE);
+
+            holder.pbBadgeProgress.setIndeterminate(false);
             holder.pbBadgeProgress.setProgress(badge.getProgressPercent());
-            holder.tvProgressText.setText(badge.getProgress() + "/" + badge.getMaxProgress() +
-                    (badge.getId().equals("recycler") ? " items" :
-                            badge.getId().equals("sharer") ? " posts" :
-                                    badge.getId().equals("streak") ? " days" :
-                                            badge.getId().equals("loved") ? " likes" :
-                                                    badge.getId().equals("impact") ? " trades" : ""));
+
+            String progressUnit = "";
+            switch (badge.getId()) {
+                case "recycler":
+                    progressUnit = " products posted";
+                    break;
+                case "sharer":
+                    progressUnit = " successful transactions";
+                    break;
+                case "streak":
+                    progressUnit = " consecutive days";
+                    break;
+                case "loved":
+                    progressUnit = " 5-star review";
+                    if (badge.getMaxProgress() > 1) progressUnit += "s";
+                    break;
+                case "impact":
+                    progressUnit = " successful transactions";
+                    break;
+                case "topuser":
+                    progressUnit = " (top 10% active users)";
+                    break;
+                default:
+                    progressUnit = " progress";
+            }
+
+            holder.tvProgressText.setTextSize(14);
+            holder.tvProgressText.setText("Your progress: " + badge.getProgress() + "/" + badge.getMaxProgress() + progressUnit);
             holder.tvStatus.setVisibility(View.GONE);
         }
 

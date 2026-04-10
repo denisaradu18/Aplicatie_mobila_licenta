@@ -104,9 +104,9 @@ public class UserProfileActivity extends AppCompatActivity {
                         Glide.with(this).load(avatarUrl).into(ivProfile);
                     }
 
-                    Log.d(TAG, "✅ Informații utilizator încărcate: " + username);
+                    Log.d(TAG, "Informații utilizator încărcate: " + username);
                 })
-                .addOnFailureListener(e -> Log.e(TAG, "❌ Error loading user info", e));
+                .addOnFailureListener(e -> Log.e(TAG, "Error loading user info", e));
     }
     private void addBadgeImage(int drawableResId, String contentDescription) {
         ImageView badgeView = new ImageView(this);
@@ -131,10 +131,10 @@ public class UserProfileActivity extends AppCompatActivity {
             if (location != null) {
                 double lat = location.getLatitude();
                 double lng = location.getLongitude();
-                productAdapter.setUserLocation(lat, lng); // ✅ setează în adapter
-                Log.d(TAG, "✅ Locația utilizatorului setată: " + lat + ", " + lng);
+                productAdapter.setUserLocation(lat, lng);
+                Log.d(TAG, "Locația utilizatorului setată: " + lat + ", " + lng);
             } else {
-                Log.w(TAG, "⚠️ Nu s-a putut obține locația.");
+                Log.w(TAG, "Nu s-a putut obține locația.");
             }
         });
     }
@@ -159,9 +159,9 @@ public class UserProfileActivity extends AppCompatActivity {
                     tvRating.setText(String.format("⭐ %.1f", avg));
                     tvReviewsCount.setText("(" + total + " reviews)");
 
-                    Log.d(TAG, "✅ Feedback utilizator încărcat: " + avg + " din " + total + " recenzii");
+                    Log.d(TAG, "Feedback utilizator încărcat: " + avg + " din " + total + " recenzii");
                 })
-                .addOnFailureListener(e -> Log.e(TAG, "❌ Error loading feedback", e));
+                .addOnFailureListener(e -> Log.e(TAG, " Error loading feedback", e));
     }
 
     private void loadUserProducts() {
@@ -182,16 +182,15 @@ public class UserProfileActivity extends AppCompatActivity {
 
                                 Boolean isAvailable = doc.getBoolean("isAvailable");
 
-                                // Adaugă doar produsele disponibile (sau dacă lipsesc, consideră-le disponibile)
                                 if (isAvailable == null || isAvailable) {
                                     userProducts.add(product);
-                                    Log.d(TAG, "✅ Produs adăugat: " + product.getTitle());
+                                    Log.d(TAG, "Produs adăugat: " + product.getTitle());
                                 }
                             } else {
-                                Log.e(TAG, "❌ Produs null pentru documentul: " + doc.getId());
+                                Log.e(TAG, "Produs null pentru documentul: " + doc.getId());
                             }
                         } catch (Exception e) {
-                            Log.e(TAG, "❌ Eroare la procesarea produsului: " + doc.getId(), e);
+                            Log.e(TAG, "Eroare la procesarea produsului: " + doc.getId(), e);
                         }
                     }
 
@@ -204,7 +203,7 @@ public class UserProfileActivity extends AppCompatActivity {
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "❌ Error loading user products", e);
+                    Log.e(TAG, "Error loading user products", e);
                     Toast.makeText(this, "Eroare la încărcarea produselor", Toast.LENGTH_SHORT).show();
                 });
     }
@@ -217,7 +216,7 @@ public class UserProfileActivity extends AppCompatActivity {
                 .addOnSuccessListener(snapshot -> {
                     int offeredCount = snapshot.size();
                     tvProductsOffered.setText("Offered: " + offeredCount);
-                    Log.d(TAG, "✅ Impact utilizator (oferite): " + offeredCount);
+                    Log.d(TAG, "Impact utilizator (oferite): " + offeredCount);
 
                     db.collection("transactions")
                             .whereEqualTo("buyerId", userId)
@@ -226,33 +225,28 @@ public class UserProfileActivity extends AppCompatActivity {
                             .addOnSuccessListener(snapshot2 -> {
                                 int takenCount = snapshot2.size();
                                 tvProductsTaken.setText("Taken: " + takenCount);
-                                Log.d(TAG, "✅ Impact utilizator (preluate): " + takenCount);
+                                Log.d(TAG, "Impact utilizator (preluate): " + takenCount);
 
-                                // ✅ După ambele query-uri, evaluăm badge-urile
                                 evaluateAndAddBadges(offeredCount, takenCount);
                             });
                 })
-                .addOnFailureListener(e -> Log.e(TAG, "❌ Error loading user impact", e));
+                .addOnFailureListener(e -> Log.e(TAG, "Error loading user impact", e));
     }
     private void evaluateAndAddBadges(int offered, int taken) {
         badgeContainer.removeAllViews();
 
-        // ♻️ Recycler: minim 3 produse oferite
         if (offered >= 3) {
             addBadgeImage(R.drawable.ic_badge_recycler, "Recycler");
         }
 
-        // 📦 Sharer: minim 5 produse oferite
         if (offered >= 5) {
             addBadgeImage(R.drawable.ic_badge_sharer, "Sharer");
         }
 
-        // 🔁 Streak: 3 tranzacții totale
         if ((offered + taken) >= 3) {
             addBadgeImage(R.drawable.ic_badge_streak, "Streak");
         }
 
-        // 💚 Favorite (feedback de 5 stele)
         db.collection("feedback")
                 .whereEqualTo("receiverUserId", userId)
                 .get()
@@ -270,17 +264,14 @@ public class UserProfileActivity extends AppCompatActivity {
 
                     float avg = snapshot.size() > 0 ? sum / snapshot.size() : 0f;
 
-                    // ❤️ Favorite badge
                     if (fiveStars >= 3) {
                         addBadgeImage(R.drawable.ic_badge_favorite, "Favorite");
                     }
 
-                    // 🏆 TopUser
                     if ((offered + taken) >= 10 && avg >= 4.5) {
                         addBadgeImage(R.drawable.ic_badge_topuser, "Top User");
                     }
 
-                    // 🌱 Impact badge
                     if (offered >= 5 && avg >= 4.0) {
                         addBadgeImage(R.drawable.ic_badge_impact, "Impact");
                     }

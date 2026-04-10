@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
-    android:fillViewport="true"
-    android:padding="0dp">
+    android:background="@color/eco_secondary"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,120 +14,268 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp">
 
-        <!-- Toolbar -->
         <include
             layout="@layout/toolbar_custom"
             android:id="@+id/include_toolbar" />
 
-        <!-- Search bar -->
-        <androidx.cardview.widget.CardView
+        <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardElevation="4dp"
-            app:cardCornerRadius="24dp">
+            android:layout_marginTop="16dp">
 
-            <EditText
-                android:id="@+id/search_bar"
+            <androidx.cardview.widget.CardView
+                android:id="@+id/search_bar_container"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:hint="Search for products nearby..."
-                android:drawableStart="@drawable/magnify"
-                android:drawablePadding="12dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:background="@android:color/transparent"
-                android:textColor="@color/textPrimary"
-                android:textColorHint="@color/textSecondary" />
-        </androidx.cardview.widget.CardView>
+                android:layout_height="wrap_content"
+                android:layout_toStartOf="@+id/btn_filter_container"
+                android:layout_marginEnd="8dp"
+                app:cardElevation="4dp"
+                app:cardCornerRadius="24dp"
+                app:cardBackgroundColor="@color/eco_card">
 
-        <!-- Filter Chips -->
-        <!-- Filter Chips - DESIGN MODERN -->
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chipGroup"
+                <EditText
+                    android:id="@+id/search_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:hint="Search for products nearby..."
+                    android:drawableStart="@drawable/magnify"
+                    android:drawablePadding="12dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:background="@android:color/transparent"
+                    android:textColor="@color/eco_text_primary"
+                    android:textColorHint="@color/eco_text_secondary"
+                    android:elevation="6dp" />
+            </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/btn_filter_container"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_alignParentEnd="true"
+                app:cardElevation="4dp"
+                app:cardCornerRadius="24dp"
+                app:cardBackgroundColor="@color/eco_card">
+
+                <ImageButton
+                    android:id="@+id/btn_advanced_filter"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/filter_variant"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Advanced Filter"
+                    android:padding="12dp"
+                    app:tint="@color/eco_primary" />
+            </androidx.cardview.widget.CardView>
+        </RelativeLayout>
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="16dp"
-            android:gravity="center"
-            app:chipSpacing="8dp"
+            android:orientation="horizontal">
 
-            app:singleSelection="true"
-            app:selectionRequired="true">
-
-            <com.google.android.material.chip.Chip
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_all"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
                 android:text="All"
-                app:chipCornerRadius="50dp"
-                app:chipStrokeColor="@color/green"
-                app:chipStrokeWidth="2dp"
-                app:chipBackgroundColor="@color/white"
-                android:textColor="@color/green" />
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:backgroundTint="@color/eco_primary"
+                app:cornerRadius="24dp"
+                app:strokeColor="@color/eco_primary"
+                app:strokeWidth="1dp" />
 
-            <com.google.android.material.chip.Chip
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_food"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
-                android:layout_width="wrap_content"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
                 android:text="Food"
-                app:chipCornerRadius="50dp"
-                app:chipStrokeColor="@color/green"
-                app:chipStrokeWidth="2dp"
-                app:chipBackgroundColor="@color/white"
-                android:textColor="@color/green" />
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                app:cornerRadius="24dp"
+                app:strokeColor="@color/eco_primary"
+                app:strokeWidth="1dp" />
 
-            <com.google.android.material.chip.Chip
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_non_food"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="Non-Food"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                app:cornerRadius="24dp"
+                app:strokeColor="@color/eco_primary"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+    </LinearLayout>
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:paddingBottom="80dp"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp">
+
+            <ProgressBar
+                android:id="@+id/loading_indicator"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Non-Food"
-                app:chipCornerRadius="50dp"
-                app:chipStrokeColor="@color/green"
-                app:chipStrokeWidth="2dp"
-                app:chipBackgroundColor="@color/white"
-                android:textColor="@color/green" />
-        </com.google.android.material.chip.ChipGroup>
+                android:layout_gravity="center"
+                android:layout_marginTop="20dp"
+                android:visibility="gone" />
 
-        <!-- New Food Listings -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="New food listings"
-            android:textColor="@color/textPrimary"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:layout_marginTop="12dp" />
+            <LinearLayout
+                android:id="@+id/expiring_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp"
+                android:visibility="gone">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_food"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:overScrollMode="always"
-            android:paddingTop="8dp"
-            android:paddingBottom="16dp"
-            android:scrollbars="horizontal" />
+                <androidx.cardview.widget.CardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    app:cardElevation="2dp"
+                    app:cardCornerRadius="8dp"
+                    app:cardBackgroundColor="@color/eco_warning_background">
 
-        <!-- New Non-Food Listings -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="New non-food listings"
-            android:textColor="@color/textPrimary"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:layout_marginTop="8dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:padding="12dp"
+                        android:gravity="center_vertical">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_non_food"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:overScrollMode="always"
-            android:paddingTop="8dp"
-            android:paddingBottom="32dp"
-            android:scrollbars="horizontal" />
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_calendar"
+                            android:layout_marginEnd="8dp"
+                            app:tint="@color/eco_warning" />
+
+                        <TextView
+                            android:id="@+id/expiring_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Products expiring soon"
+                            android:textColor="@color/eco_warning"
+                            android:textStyle="bold"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_expiring"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:overScrollMode="always"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="horizontal"
+                    android:nestedScrollingEnabled="true"
+                    android:layout_marginHorizontal="0dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/food_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:id="@+id/food_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="New food listings"
+                    android:textColor="@color/eco_text_primary"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:layout_marginTop="4dp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_food"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:overScrollMode="always"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="8dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="horizontal"
+                    android:nestedScrollingEnabled="true"
+                    android:layout_marginHorizontal="0dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/non_food_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:id="@+id/non_food_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="New non-food listings"
+                    android:textColor="@color/eco_text_primary"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:layout_marginTop="8dp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_non_food"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:overScrollMode="always"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="16dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="horizontal"
+                    android:nestedScrollingEnabled="true"
+                    android:layout_marginHorizontal="0dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/no_results_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No products match your filter criteria"
+                android:textAlignment="center"
+                android:textSize="16sp"
+                android:textColor="@color/eco_text_secondary"
+                android:padding="24dp"
+                android:visibility="gone" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.RatingBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.fragment.app.DialogFragment;
@@ -54,16 +55,11 @@ public class FeedbackDialogFragment extends DialogFragment {
 
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
-
-        // Inflează layout-ul pentru dialog
+        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.AlertDialogTheme);
         LayoutInflater inflater = requireActivity().getLayoutInflater();
         View view = inflater.inflate(R.layout.dialog_feedback, null);
-
         ratingBar = view.findViewById(R.id.ratingBar);
         commentEditText = view.findViewById(R.id.commentEditText);
-
-        // Construiește dialogul
         builder.setView(view)
                 .setTitle("Leave Feedback")
                 .setPositiveButton("Submit", (dialog, which) -> {
@@ -73,7 +69,31 @@ public class FeedbackDialogFragment extends DialogFragment {
                     dialog.dismiss();
                 });
 
-        return builder.create();
+        AlertDialog dialog = builder.create();
+
+        dialog.setOnShowListener(dialogInterface -> {
+            int titleId = getResources().getIdentifier("alertTitle", "id", "android");
+            TextView titleView = dialog.findViewById(titleId);
+            if (titleView != null) {
+                titleView.setTextColor(getResources().getColor(R.color.eco_text_primary));
+            }
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setBackgroundResource(R.drawable.button_positive_background);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setBackgroundResource(R.drawable.button_negative_background);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(getResources().getColor(R.color.white));
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(getResources().getColor(R.color.white));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setPadding(40, 20, 40, 20);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setPadding(40, 20, 40, 20);
+        });
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.9),
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT
+            );
+        }
+
+        return dialog;
     }
 
     private void submitFeedback() {
@@ -88,18 +108,15 @@ public class FeedbackDialogFragment extends DialogFragment {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         String currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
-        // 🔥 Înainte de a salva feedback-ul, trebuie să aflăm receiver-ul
         db.collection("transactions").document(transactionId).get().addOnSuccessListener(transactionDoc -> {
             if (transactionDoc.exists()) {
                final String receiverUserId;
 
                 if ("buyer".equals(userRole)) {
-                    receiverUserId = transactionDoc.getString("sellerId"); // Dacă userul este cumpărător -> feedback pentru vânzător
+                    receiverUserId = transactionDoc.getString("sellerId");
                 } else {
-                    receiverUserId = transactionDoc.getString("buyerId");  // Dacă userul este vânzător -> feedback pentru cumpărător
+                    receiverUserId = transactionDoc.getString("buyerId");
                 }
-
-                // ⚡ Acum creăm obiectul de feedback cu receiverUserId inclus
                 Map<String, Object> feedbackData = new HashMap<>();
                 feedbackData.put("userId", currentUserId);
                 feedbackData.put("receiverUserId", receiverUserId); // ✅ NOU!
@@ -110,7 +127,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                 feedbackData.put("timestamp", System.currentTimeMillis());
                 feedbackData.put("userRole", userRole);
 
-                // Salvează feedback-ul în Firestore
                 db.collection("feedback")
                         .add(feedbackData)
                         .addOnSuccessListener(documentReference -> {
@@ -119,6 +135,7 @@ public class FeedbackDialogFragment extends DialogFragment {
                                         .collection("users")
                                         .document(receiverUserId)
                                         .update("lovedBadgeCount", com.google.firebase.firestore.FieldValue.increment(1));
+                                BadgeManager.getInstance(requireContext()).awardLovedBadge(receiverUserId);
                             }
                             db.collection("users")
                                     .document(currentUserId)
@@ -127,12 +144,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                                     .update("feedbackProvided", true)
                                     .addOnSuccessListener(aVoid -> {
                                         Toast.makeText(getContext(), "Thank you for your feedback!", Toast.LENGTH_SHORT).show();
-                                        if (rating == 5f) {
-                                            com.example.aplicatielicenta.models.BadgeManager
-                                                    .getInstance(requireContext())
-                                                    .incrementReceivedLikes();
-                                        }
-
                                         updateRating(userRole);
                                     });
                         })
@@ -164,7 +175,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                     float average = (count > 0) ? total / count : 0;
 
                     if (count >= 5 && average >= 4.5f) {
-                        // ✅ Primește badge-ul
                         BadgeManager.getInstance(getContext()).awardTopUserBadge(userId);
                     }
                 });
@@ -174,9 +184,7 @@ public class FeedbackDialogFragment extends DialogFragment {
     private void updateRating(String userRole) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-        // Obține toate feedback-urile pentru a calcula ratingul mediu
         if ("buyer".equals(userRole)) {
-            // Dacă utilizatorul curent este cumpărătorul, actualizează rating-ul vânzătorului
             db.collection("transactions")
                     .document(transactionId)
                     .get()
@@ -189,7 +197,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                         }
                     });
         } else {
-            // Dacă utilizatorul curent este vânzătorul, actualizează rating-ul cumpărătorului
             db.collection("transactions")
                     .document(transactionId)
                     .get()
@@ -203,7 +210,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                     });
         }
 
-        // Actualizează și rating-ul produsului
         updateProductRating(productId);
     }
 
@@ -211,7 +217,7 @@ public class FeedbackDialogFragment extends DialogFragment {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
         db.collection("feedback")
-                .whereEqualTo("userId", userId)
+                .whereEqualTo("receiverUserId", userId)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     float totalRating = 0;
@@ -227,7 +233,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                     if (count > 0) {
                         float averageRating = totalRating / count;
 
-                        // Actualizează rating-ul utilizatorului
                         db.collection("users")
                                 .document(userId)
                                 .update("rating", averageRating);
@@ -255,7 +260,6 @@ public class FeedbackDialogFragment extends DialogFragment {
                     if (count > 0) {
                         float averageRating = totalRating / count;
 
-                        // Actualizează rating-ul produsului
                         db.collection("products")
                                 .document(productId)
                                 .update("rating", averageRating);

@@ -1,24 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white">
+    android:background="@color/eco_secondary">
 
-    <LinearLayout
+    <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar">
 
-        <!-- 🔝 Toolbar în loc de bara manuală -->
-        <androidx.appcompat.widget.Toolbar
+        <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/green"
-            android:titleTextColor="@android:color/white"
-            android:elevation="4dp"
-            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar">
+            android:background="@color/eco_primary"
+            app:navigationIconTint="@color/eco_text_primary"
+            app:popupTheme="@style/ThemeOverlay.MaterialComponents.Light">
+
+            <TextView
+                android:id="@+id/toolbar_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="Product Details"
+                android:textColor="@color/eco_text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/report_icon"
@@ -27,140 +36,166 @@
                 android:layout_gravity="end"
                 android:layout_marginEnd="16dp"
                 android:src="@drawable/baseline_do_not_disturb_24"
-                android:contentDescription="Report"/>
-        </androidx.appcompat.widget.Toolbar>
+                android:contentDescription="Report" />
+        </com.google.android.material.appbar.MaterialToolbar>
+    </com.google.android.material.appbar.AppBarLayout>
 
-        <!-- 🖼️ Imagini produs -->
-        <androidx.viewpager2.widget.ViewPager2
-            android:id="@+id/imageSlider"
-            android:layout_width="match_parent"
-            android:layout_height="300dp"
-            android:layout_marginTop="10dp"/>
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabLayout"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"/>
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        android:fillViewport="true">
 
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/share_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_share"
-                android:layout_marginEnd="16dp"
-                android:contentDescription="Share product" />
-
-            <ImageView
-                android:id="@+id/favorite_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_star_border"
-                android:contentDescription="Add to favorites" />
-        </LinearLayout>
-
-        <!-- 📝 Informații produs -->
-        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/username"
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/imageSlider"
+                android:layout_width="match_parent"
+                android:layout_height="300dp"
+                android:layout_marginTop="8dp" />
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabLayout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="User"
-                android:textSize="16sp"
-                android:textStyle="bold"/>
-            <TextView
-                android:id="@+id/user_feedback_summary"
+                android:layout_gravity="center_horizontal" />
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Loading rating..."
-                android:textSize="12sp"
-                android:textColor="@android:color/darker_gray"
-                android:layout_marginTop="2dp"/>
+                android:layout_gravity="end"
+                android:layout_margin="12dp"
+                android:orientation="horizontal">
 
+                <ImageView
+                    android:id="@+id/share_icon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/ic_share"
+                    app:tint="@color/eco_primary"
+                    android:contentDescription="Share product"
+                    android:layout_marginEnd="16dp" />
 
-            <TextView
-                android:id="@+id/added_date"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Added 1 day ago"
-                android:textSize="12sp"
-                android:textColor="@android:color/darker_gray"/>
+                <ImageView
+                    android:id="@+id/favorite_icon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:src="@drawable/favorite_btn_outline"
+                    android:contentDescription="Favorite" />
+            </LinearLayout>
 
-            <!-- Poți păstra sau scoate acest titlu -->
-            <TextView
-                android:id="@+id/product_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Book"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"/>
-
-            <TextView
-                android:id="@+id/product_description"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Description"
-                android:textSize="16sp"
-                android:layout_marginTop="4dp"/>
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:id="@+id/pickup_times"
+                <TextView
+                    android:id="@+id/username"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="User"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary" />
+
+                <TextView
+                    android:id="@+id/user_feedback_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⭐ Loading..."
+                    android:textSize="16sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="2dp" />
+
+                <TextView
+                    android:id="@+id/added_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Added 1 day ago"
+                    android:textSize="14sp"
+                    android:textColor="@color/eco_text_secondary" />
+
+                <TextView
+                    android:id="@+id/product_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Product title"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="8dp" />
+
+                <TextView
+                    android:id="@+id/product_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Description"
+                    android:textSize="17sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/pickup_times"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Pickup times"
+                    android:textSize="17sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/location"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Location"
+                    android:textSize="17sp"
+                    android:textColor="@color/eco_text_primary"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/availability_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Available"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/green"
+                    android:layout_marginTop="8dp" />
+
+                <TextView
+                    android:id="@+id/time_remaining_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Calculating time remaining..."
+                    android:textSize="15sp"
+                    android:textStyle="italic"
+                    android:textColor="@color/eco_text_secondary"
+                    android:layout_marginTop="6dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/request_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Pick-up times"
+                android:text="Request"
                 android:textSize="16sp"
-                android:layout_marginTop="4dp"/>
+                style="@style/Widget.EcoModern.Button"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginVertical="8dp" />
 
-            <TextView
-                android:id="@+id/location"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Location"
-                android:textSize="16sp"
-                android:layout_marginTop="4dp"/>
-
-            <TextView
-                android:id="@+id/availability_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Checking availability..."
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"
-                android:textColor="@android:color/darker_gray"/>
         </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
-        <!-- 📦 Buton de cerere -->
-        <Button
-            android:id="@+id/request_button"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:text="Request"
-            android:backgroundTint="@color/green"
-            android:textColor="@android:color/white"
-            android:textSize="18sp"
-            android:layout_margin="16dp"/>
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:visibility="gone" />
 
-        <!-- 🔄 Loading -->
-        <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:visibility="gone"/>
-    </LinearLayout>
-</ScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -6,10 +6,14 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -21,10 +25,12 @@ import com.example.aplicatielicenta.models.BadgeManager;
 import com.example.aplicatielicenta.models.MessageModel;
 import com.example.aplicatielicenta.models.Product;
 import com.example.aplicatielicenta.models.TransactionModel;
+import com.example.aplicatielicenta.transaction.TransactionUtils;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,23 +52,26 @@ public class TransactionChatActivity extends AppCompatActivity {
     private Product product;
     private String otherUserName;
     private Button completeTransactionButton;
+    private ImageButton optionsButton;
     private boolean isUserSeller;
+    private static final int PAGE_SIZE = 30;
+    private DocumentSnapshot lastVisible = null;
+    private boolean isLoadingMessages = false;
+    private boolean allMessagesLoaded = false;
+    private ProgressBar loadingProgressBar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_transaction_chat);
 
-        // Inițializare Firebase
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
         currentUserId = auth.getCurrentUser().getUid();
 
-        // Obține date din Intent
         transactionId = getIntent().getStringExtra("transactionId");
         receiverId = getIntent().getStringExtra("receiverId");
 
-        // Debugging log
         Log.d("TransactionChatActivity", "Received transactionId: " + transactionId);
         Log.d("TransactionChatActivity", "Received receiverId: " + receiverId);
 
@@ -72,9 +81,11 @@ public class TransactionChatActivity extends AppCompatActivity {
             return;
         }
 
-        senderId = currentUserId;
+        if (receiverId == null) {
+            Log.w("TransactionChatActivity", "receiverId not provided, will determine from transaction");
+        }
 
-        // Inițializare UI
+        senderId = currentUserId;
         chatRecyclerView = findViewById(R.id.chatRecyclerView);
         messageInput = findViewById(R.id.messageInput);
         sendButton = findViewById(R.id.sendButton);
@@ -82,27 +93,32 @@ public class TransactionChatActivity extends AppCompatActivity {
         otherUserNameTextView = findViewById(R.id.otherUserNameTextView);
         productImageView = findViewById(R.id.productImageView);
         completeTransactionButton = findViewById(R.id.completeTransactionButton);
-
+        optionsButton = findViewById(R.id.optionsButton);
+        loadingProgressBar = findViewById(R.id.loadingProgressBar);
 
         setupRecyclerView();
 
-        // Încarcă datele tranzacției
         loadTransactionData();
         completeTransactionButton.setOnClickListener(v -> completeTransaction());
-
-
         sendButton.setOnClickListener(v -> {
             String messageText = messageInput.getText().toString().trim();
             if (!messageText.isEmpty()) {
                 sendMessage(messageText);
             } else {
-                Toast.makeText(this, "Nu poți trimite un mesaj gol!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "You cannot send an empty message!", Toast.LENGTH_SHORT).show();
             }
         });
         markMessagesAsRead(transactionId);
 
     }
 
+    private void showLoading(boolean isLoading) {
+        if (loadingProgressBar != null) {
+            loadingProgressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+        }
+        sendButton.setEnabled(!isLoading);
+        completeTransactionButton.setEnabled(!isLoading);
+    }
 
     private void markMessagesAsRead(String transactionId) {
         db.collection("transactions")
@@ -126,6 +142,23 @@ public class TransactionChatActivity extends AppCompatActivity {
         chatRecyclerView.setLayoutManager(layoutManager);
         chatAdapter = new ChatAdapter(this, messageList, currentUserId);
         chatRecyclerView.setAdapter(chatAdapter);
+
+        chatRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                super.onScrolled(recyclerView, dx, dy);
+
+                if (dy < 0) {
+                    LinearLayoutManager layoutManager = (LinearLayoutManager) recyclerView.getLayoutManager();
+                    if (layoutManager != null &&
+                            !isLoadingMessages &&
+                            !allMessagesLoaded &&
+                            layoutManager.findFirstVisibleItemPosition() < 3) {
+                        loadMoreMessages();
+                    }
+                }
+            }
+        });
     }
 
     private void loadTransactionData() {
@@ -138,7 +171,6 @@ public class TransactionChatActivity extends AppCompatActivity {
                         if (transaction != null) {
                             isUserSeller = currentUserId.equals(transaction.getSellerId());
 
-                            // Show completion button only for the seller and only if status is "accepted"
                             String status = transaction.getStatus();
                             if (isUserSeller && "accepted".equals(status)) {
                                 completeTransactionButton.setVisibility(View.VISIBLE);
@@ -146,14 +178,12 @@ public class TransactionChatActivity extends AppCompatActivity {
                                 completeTransactionButton.setVisibility(View.GONE);
                             }
 
-                            // Încarcă datele produsului
+                            setupOptionsMenu(status);
+
                             loadProductData();
-
-                            // Încarcă datele utilizatorului
                             loadOtherUserData();
-
-                            // Încarcă mesajele
-                            loadTransactionMessages();
+                            loadInitialMessages();
+                            updateChatUIForStatus();
                         }
                     } else {
                         Toast.makeText(this, "Error: Transaction not found", Toast.LENGTH_SHORT).show();
@@ -166,6 +196,18 @@ public class TransactionChatActivity extends AppCompatActivity {
                 });
     }
 
+    private void updateChatUIForStatus() {
+        if (transaction != null && "cancelled".equals(transaction.getStatus())) {
+            messageInput.setEnabled(false);
+            sendButton.setEnabled(false);
+            messageInput.setHint("Transaction cancelled");
+        } else {
+            messageInput.setEnabled(true);
+            sendButton.setEnabled(true);
+            messageInput.setHint("Type a message…");
+        }
+    }
+
     private void loadProductData() {
         db.collection("products").document(transaction.getProductId())
                 .get()
@@ -176,14 +218,12 @@ public class TransactionChatActivity extends AppCompatActivity {
                         if (product != null) {
                             productNameTextView.setText(product.getTitle());
 
-                            // Încarcă imaginea produsului
                             if (product.getImageUrls() != null && !product.getImageUrls().isEmpty()) {
                                 Glide.with(this)
                                         .load(product.getImageUrls().get(0))
                                         .centerCrop()
                                         .into(productImageView);
                             } else {
-                                // Setează o imagine placeholder dacă nu există imagine
                                 productImageView.setImageResource(R.drawable.placeholder_image);
                             }
                         }
@@ -192,59 +232,240 @@ public class TransactionChatActivity extends AppCompatActivity {
     }
 
     private void loadOtherUserData() {
-        db.collection("users").document(receiverId)
+        String userIdToLoad = receiverId;
+        if (userIdToLoad == null && transaction != null) {
+            userIdToLoad = currentUserId.equals(transaction.getBuyerId()) ?
+                    transaction.getSellerId() : transaction.getBuyerId();
+            receiverId = userIdToLoad;
+            Log.d("TransactionChatActivity", "Determined receiverId from transaction: " + receiverId);
+        }
+
+        if (userIdToLoad == null) {
+            Log.e("TransactionChatActivity", "Cannot load other user data: receiverId is null");
+            return;
+        }
+        final String finalUserIdToLoad = userIdToLoad;
+        db.collection("users").document(finalUserIdToLoad)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
                         otherUserName = documentSnapshot.getString("username");
                         otherUserNameTextView.setText(otherUserName);
+                    } else {
+                        Log.w("TransactionChatActivity", "User document does not exist for ID: " + finalUserIdToLoad);
                     }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TransactionChatActivity", "Error loading user data for ID: " + finalUserIdToLoad, e);
                 });
     }
 
-    private void loadTransactionMessages() {
+    private void loadInitialMessages() {
+        if (isLoadingMessages) return;
+        isLoadingMessages = true;
+        showLoading(true);
+
         db.collection("transactions")
                 .document(transactionId)
                 .collection("messages")
-                .orderBy("timestamp", Query.Direction.ASCENDING)
-                .addSnapshotListener((queryDocumentSnapshots, e) -> {
-                    if (e != null) {
-                        Log.e("TransactionChatActivity", "❌ Eroare la încărcarea mesajelor!", e);
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(PAGE_SIZE)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    if (queryDocumentSnapshots.isEmpty()) {
+                        allMessagesLoaded = true;
+                        showLoading(false);
+                        isLoadingMessages = false;
                         return;
                     }
+                    lastVisible = queryDocumentSnapshots.getDocuments()
+                            .get(queryDocumentSnapshots.size() - 1);
 
-
-                    messageList.clear();
-
-                    if (queryDocumentSnapshots != null) {
-                        for (DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
-                            MessageModel message = doc.toObject(MessageModel.class);
-                            if (message != null) {
-                                messageList.add(message);
-
-                                // Dacă mesajul este primit și necitit, marchează-l ca citit
-                                if (message.getReceiverId().equals(currentUserId) && !message.isRead()) {
-                                    doc.getReference().update("read", true);
-                                }
-                            }
-                        }
-
-                        // 🔄 actualizează UI
-                        chatAdapter.notifyDataSetChanged();
-                        chatRecyclerView.scrollToPosition(messageList.size() - 1);
+                    if (queryDocumentSnapshots.size() < PAGE_SIZE) {
+                        allMessagesLoaded = true;
                     }
 
+                    messageList.clear();
+                    List<String> unreadMessageIds = new ArrayList<>();
+
+                    for (DocumentSnapshot doc : queryDocumentSnapshots) {
+                        MessageModel message = doc.toObject(MessageModel.class);
+                        if (message != null) {
+                            messageList.add(0, message);
+                            if (message.getReceiverId().equals(currentUserId) && !message.isRead()) {
+                                unreadMessageIds.add(doc.getId());
+                            }
+                        }
+                    }
+                    if (!unreadMessageIds.isEmpty()) {
+                        batchUpdateReadStatus(unreadMessageIds);
+                    }
+
+                    chatAdapter.notifyDataSetChanged();
+                    setupMessageListener();
+                    showLoading(false);
+                    isLoadingMessages = false;
+                    chatRecyclerView.post(() -> {
+                        if (!messageList.isEmpty()) {
+                            chatRecyclerView.scrollToPosition(messageList.size() - 1);
+                        }
+                    });
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TransactionChatActivity", "Error loading messages", e);
+                    showLoading(false);
+                    isLoadingMessages = false;
+                    Toast.makeText(this, "Failed to load messages", Toast.LENGTH_SHORT).show();
                 });
     }
 
+    private void loadMoreMessages() {
+        if (isLoadingMessages || allMessagesLoaded || lastVisible == null) return;
+
+        isLoadingMessages = true;
+        showLoading(true);
+
+        db.collection("transactions")
+                .document(transactionId)
+                .collection("messages")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .startAfter(lastVisible)
+                .limit(PAGE_SIZE)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    if (queryDocumentSnapshots.isEmpty()) {
+                        allMessagesLoaded = true;
+                        showLoading(false);
+                        isLoadingMessages = false;
+                        return;
+                    }
+
+                    lastVisible = queryDocumentSnapshots.getDocuments()
+                            .get(queryDocumentSnapshots.size() - 1);
+
+                    if (queryDocumentSnapshots.size() < PAGE_SIZE) {
+                        allMessagesLoaded = true;
+                    }
+                    int originalSize = messageList.size();
+                    List<String> unreadMessageIds = new ArrayList<>();
+
+                    for (DocumentSnapshot doc : queryDocumentSnapshots) {
+                        MessageModel message = doc.toObject(MessageModel.class);
+                        if (message != null) {
+                            messageList.add(0, message);
+                            if (message.getReceiverId().equals(currentUserId) && !message.isRead()) {
+                                unreadMessageIds.add(doc.getId());
+                            }
+                        }
+                    }
+                    if (!unreadMessageIds.isEmpty()) {
+                        batchUpdateReadStatus(unreadMessageIds);
+                    }
+
+                    chatAdapter.notifyItemRangeInserted(0, queryDocumentSnapshots.size());
+
+                    showLoading(false);
+                    isLoadingMessages = false;
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TransactionChatActivity", "Error loading more messages", e);
+                    showLoading(false);
+                    isLoadingMessages = false;
+                });
+    }
+
+    private void setupMessageListener() {
+        db.collection("transactions")
+                .document(transactionId)
+                .collection("messages")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(1)
+                .addSnapshotListener((snapshots, e) -> {
+                    if (e != null) {
+                        Log.e("TransactionChatActivity", "Listen failed.", e);
+                        return;
+                    }
+
+                    if (snapshots != null && !snapshots.isEmpty()) {
+                        DocumentSnapshot doc = snapshots.getDocuments().get(0);
+                        MessageModel message = doc.toObject(MessageModel.class);
+
+                        if (message != null) {
+                            boolean isNewMessage = true;
+                            if (!messageList.isEmpty()) {
+                                for (int i = Math.max(0, messageList.size() - 3); i < messageList.size(); i++) {
+                                    MessageModel existingMessage = messageList.get(i);
+                                    if (existingMessage.getTimestamp() == message.getTimestamp() &&
+                                            existingMessage.getSenderId().equals(message.getSenderId()) &&
+                                            existingMessage.getMessage().equals(message.getMessage())) {
+                                        isNewMessage = false;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            if (isNewMessage) {
+                                messageList.add(message);
+                                chatAdapter.notifyItemInserted(messageList.size() - 1);
+
+                                if (!message.getSenderId().equals("system") &&
+                                        message.getReceiverId().equals(currentUserId) && !message.isRead()) {
+                                    doc.getReference().update("read", true);
+                                }
+                                chatRecyclerView.smoothScrollToPosition(messageList.size() - 1);
+                            }
+                        }
+                    }
+                });
+    }
+
+    private void batchUpdateReadStatus(List<String> messageIds) {
+        if (messageIds.isEmpty()) return;
+
+        WriteBatch batch = db.batch();
+
+        for (String messageId : messageIds) {
+            batch.update(
+                    db.collection("transactions")
+                            .document(transactionId)
+                            .collection("messages")
+                            .document(messageId),
+                    "read", true
+            );
+        }
+
+        batch.commit()
+                .addOnSuccessListener(aVoid ->
+                        Log.d("TransactionChatActivity", "Batch marked " + messageIds.size() + " messages as read"))
+                .addOnFailureListener(e ->
+                        Log.e("TransactionChatActivity", "Error batch updating read status", e));
+    }
+
     public void sendMessage(String messageText) {
-        if (messageText.isEmpty()) {
-            Log.e("TransactionChatActivity", "⚠️ Mesajul este gol, nu se poate trimite.");
+        if (transaction != null && "cancelled".equals(transaction.getStatus())) {
+            Toast.makeText(this, "This transaction has been cancelled. You cannot send further messages!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (transactionId == null || receiverId == null) {
-            Log.e("TransactionChatActivity", "⚠️ transactionId sau receiverId este null!");
+        if (messageText.isEmpty()) {
+            Log.e("TransactionChatActivity", "Message is empty, cannot send.");
+            return;
+        }
+
+        if (transactionId == null) {
+            Log.e("TransactionChatActivity", "transactionId is null!");
+            return;
+        }
+
+        if (receiverId == null && transaction != null) {
+            receiverId = currentUserId.equals(transaction.getBuyerId()) ?
+                    transaction.getSellerId() : transaction.getBuyerId();
+            Log.d("TransactionChatActivity", "Determined receiverId from transaction: " + receiverId);
+        }
+
+        if (receiverId == null) {
+            Log.e("TransactionChatActivity", "Cannot determine receiverId!");
+            Toast.makeText(this, "Cannot determine the recipient of the message", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -255,15 +476,12 @@ public class TransactionChatActivity extends AppCompatActivity {
                 .getId();
 
         MessageModel message = new MessageModel(senderId, receiverId, messageText, System.currentTimeMillis());
-        message.setRead(false); // ✅ AICI setezi că mesajul NU este citit
-
-        // 🔥 Verificăm întâi dacă tranzacția există
+        message.setRead(false);
         db.collection("transactions")
                 .document(transactionId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
-                        // TRANZACȚIA EXISTĂ -> continuăm normal
 
                         db.collection("transactions")
                                 .document(transactionId)
@@ -271,19 +489,18 @@ public class TransactionChatActivity extends AppCompatActivity {
                                 .document(messageId)
                                 .set(message)
                                 .addOnSuccessListener(aVoid -> {
-                                    Log.d("TransactionChatActivity", "✅ Mesaj trimis cu succes!");
+                                    Log.d("TransactionChatActivity", "Message sent successfully!");
                                     messageInput.setText("");
 
                                     updateTransactionTimestamp();
 
-                                    // 🔥 Verificăm dacă receiverId are token
                                     db.collection("users").document(receiverId)
                                             .get()
                                             .addOnSuccessListener(documentSnapshotReceiver -> {
                                                 if (documentSnapshotReceiver.exists() && documentSnapshotReceiver.contains("fcmToken")) {
                                                     String receiverToken = documentSnapshotReceiver.getString("fcmToken");
 
-                                                    Log.d("TransactionChatActivity", "🔔 Trimit notificare către token: " + receiverToken);
+                                                    Log.d("TransactionChatActivity", "Sending notification to token: " + receiverToken);
 
                                                     Map<String, Object> notification = new HashMap<>();
                                                     notification.put("token", receiverToken);
@@ -296,33 +513,33 @@ public class TransactionChatActivity extends AppCompatActivity {
                                                     db.collection("notifications")
                                                             .add(notification)
                                                             .addOnSuccessListener(docRef -> {
-                                                                Log.d("TransactionChatActivity", "✅ Notificare salvată în Firestore.");
+                                                                Log.d("TransactionChatActivity", "Notification saved in Firestore.");
                                                             })
                                                             .addOnFailureListener(e -> {
-                                                                Log.e("TransactionChatActivity", "❌ Eroare la salvarea notificării", e);
+                                                                Log.e("TransactionChatActivity", "Error saving notification", e);
                                                             });
 
                                                 } else {
-                                                    Log.e("TransactionChatActivity", "❌ Nu am găsit fcmToken pentru receiverId: " + receiverId);
+                                                    Log.e("TransactionChatActivity", "No fcmToken found for receiverId: " + receiverId);
                                                 }
                                             })
                                             .addOnFailureListener(e -> {
-                                                Log.e("TransactionChatActivity", "❌ Eroare la obținerea token-ului", e);
+                                                Log.e("TransactionChatActivity", "Error getting token", e);
                                             });
 
                                 })
                                 .addOnFailureListener(e -> {
-                                    Log.e("TransactionChatActivity", "❌ Eroare la trimiterea mesajului", e);
+                                    Log.e("TransactionChatActivity", "Error sending message", e);
                                 });
 
                     } else {
-                        Log.e("TransactionChatActivity", "❌ Tranzacția nu există! Nu putem trimite mesaj.");
-                        Toast.makeText(this, "Tranzacția nu mai există!", Toast.LENGTH_SHORT).show();
+                        Log.e("TransactionChatActivity", "Transaction does not exist! Cannot send message.");
+                        Toast.makeText(this, "Transaction no longer exists!", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.e("TransactionChatActivity", "❌ Eroare la verificarea tranzacției: " + e.getMessage());
-                    Toast.makeText(this, "Eroare la verificarea tranzacției!", Toast.LENGTH_SHORT).show();
+                    Log.e("TransactionChatActivity", "Error checking transaction: " + e.getMessage());
+                    Toast.makeText(this, "Error checking transaction!", Toast.LENGTH_SHORT).show();
                 });
     }
 
@@ -333,9 +550,9 @@ public class TransactionChatActivity extends AppCompatActivity {
         db.collection("transactions").document(transactionId)
                 .update(updates)
                 .addOnSuccessListener(aVoid ->
-                        Log.d("TransactionChatActivity", "Timestamp actualizat cu succes"))
+                        Log.d("TransactionChatActivity", "Timestamp updated successfully"))
                 .addOnFailureListener(e ->
-                        Log.e("TransactionChatActivity", "Eroare la actualizarea timestamp", e));
+                        Log.e("TransactionChatActivity", "Error updating timestamp", e));
     }
 
     private void sendNotificationToReceiver(String receiverId, String messageText) {
@@ -350,11 +567,10 @@ public class TransactionChatActivity extends AppCompatActivity {
     }
 
     private void completeTransaction() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Complete Transaction")
                 .setMessage("Are you sure you want to mark this transaction as completed?")
-                .setPositiveButton("Yes", (dialog, which) -> {
-                    // Update transaction status to completed
+                .setPositiveButton("Yes", (dialog1, which) -> {
                     db.collection("transactions")
                             .document(transactionId)
                             .update("status", "completed",
@@ -362,14 +578,19 @@ public class TransactionChatActivity extends AppCompatActivity {
                             .addOnSuccessListener(unused -> {
                                 Toast.makeText(this, "Transaction completed!", Toast.LENGTH_SHORT).show();
                                 completeTransactionButton.setVisibility(View.GONE);
-                                BadgeManager.getInstance(getApplicationContext()).incrementSuccessfulTrades();
                                 if (currentUserId.equals(transaction.getSellerId())) {
                                     BadgeManager.getInstance(getApplicationContext()).incrementSharedPosts();
                                 }
-                                // Create feedback notifications for both users
+                                BadgeManager.getInstance(getApplicationContext()).incrementSuccessfulTrades();
+
                                 createFeedbackNotification(transaction.getBuyerId(), "buyer");
                                 createFeedbackNotification(transaction.getSellerId(), "seller");
 
+                                if (receiverId == null) {
+                                    receiverId = currentUserId.equals(transaction.getBuyerId()) ?
+                                            transaction.getSellerId() : transaction.getBuyerId();
+                                    Log.d("TransactionChatActivity", "Updated receiverId in completeTransaction: " + receiverId);
+                                }
 
                                 Map<String, Object> notification = new HashMap<>();
                                 notification.put("title", "Transaction Completed");
@@ -382,33 +603,44 @@ public class TransactionChatActivity extends AppCompatActivity {
                                 db.collection("users")
                                         .document(transaction.getBuyerId())
                                         .collection("notifications")
-                                        .add(notification);
+                                        .add(notification)
+                                        .addOnSuccessListener(documentReference -> {
+                                            Log.d("TransactionChatActivity", "Notification sent to other user");
+                                        })
+                                        .addOnFailureListener(e -> {
+                                            Log.e("TransactionChatActivity", "Failed to send notification", e);
+                                        });
                             })
                             .addOnFailureListener(e -> {
                                 Toast.makeText(this, "Error completing transaction", Toast.LENGTH_SHORT).show();
                             });
                 })
                 .setNegativeButton("No", null)
-                .show();
+                .create();
+
+        dialog.setOnShowListener(dialogInterface -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(getResources().getColor(R.color.eco_text_primary));
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(getResources().getColor(R.color.eco_text_primary));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTypeface(null, android.graphics.Typeface.BOLD);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTypeface(null, android.graphics.Typeface.BOLD);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextSize(18);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextSize(18);
+        });
+
+        dialog.show();
     }
 
     private void createFeedbackNotification(String userId, String userRole) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
-
-        // Obține ID-ul celuilalt utilizator implicat în tranzacție
         String otherUserId = "buyer".equals(userRole)
                 ? transaction.getSellerId()
                 : transaction.getBuyerId();
 
         Log.d("TransactionChatActivity", "Creating feedback for userId: " + userId +
                 ", other user is: " + otherUserId);
-
-        // Obține numele produsului
         String productTitle = (product != null && product.getTitle() != null)
                 ? product.getTitle()
                 : "your product";
-
-        // Mai întâi obține numele utilizatorului, apoi creează notificarea
         db.collection("users").document(otherUserId)
                 .get()
                 .addOnSuccessListener(userDoc -> {
@@ -420,12 +652,10 @@ public class TransactionChatActivity extends AppCompatActivity {
                         Log.w("TransactionChatActivity", "Other user document doesn't exist");
                     }
 
-                    // Creează notificarea doar după ce ai încercat să obții numele utilizatorului
                     createAndSaveNotification(userId, userRole, otherUserId, productTitle, otherUserName);
                 })
                 .addOnFailureListener(e -> {
                     Log.e("TransactionChatActivity", "Error getting other user details", e);
-                    // Creează notificarea fără numele utilizatorului în caz de eroare
                     createAndSaveNotification(userId, userRole, otherUserId, productTitle, null);
                 });
     }
@@ -433,8 +663,6 @@ public class TransactionChatActivity extends AppCompatActivity {
     private void createAndSaveNotification(String userId, String userRole, String otherUserId,
                                            String productTitle, String otherUserName) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
-
-        // Construiește structura de notificare
         Map<String, Object> feedbackNotification = new HashMap<>();
         feedbackNotification.put("title", "Please leave feedback");
         feedbackNotification.put("timestamp", System.currentTimeMillis());
@@ -446,11 +674,7 @@ public class TransactionChatActivity extends AppCompatActivity {
         feedbackNotification.put("read", false);
         feedbackNotification.put("feedbackProvided", false);
 
-        // Adaugă numele utilizatorului ca câmp separat, chiar dacă este null
-        // pentru depanare ulterioară
         feedbackNotification.put("otherUserName", otherUserName);
-
-        // Construiește mesajul în funcție de existența numelui utilizatorului
         String message;
         if (otherUserName != null && !otherUserName.isEmpty()) {
             message = "Leave feedback for your transaction with " + otherUserName +
@@ -461,8 +685,6 @@ public class TransactionChatActivity extends AppCompatActivity {
             Log.d("TransactionChatActivity", "Creating message without user name: " + message);
         }
         feedbackNotification.put("message", message);
-
-        // Salvează notificarea în Firestore
         db.collection("users")
                 .document(userId)
                 .collection("notifications")
@@ -470,7 +692,6 @@ public class TransactionChatActivity extends AppCompatActivity {
                 .addOnSuccessListener(documentReference -> {
                     Log.d("TransactionChatActivity", "Feedback notification saved successfully");
 
-                    // Cod pentru notificare push dacă dorești
                     sendPushNotificationIfPossible(userId, feedbackNotification);
                 })
                 .addOnFailureListener(e -> {
@@ -507,6 +728,120 @@ public class TransactionChatActivity extends AppCompatActivity {
                     }
                 });
     }
+
+    private void setupOptionsMenu(String status) {
+        ImageButton optionsButton = findViewById(R.id.optionsButton);
+        if ("pending".equals(status) || "accepted".equals(status)) {
+            optionsButton.setVisibility(View.VISIBLE);
+            optionsButton.setOnClickListener(v -> showOptionsPopupMenu());
+        } else {
+            optionsButton.setVisibility(View.GONE);
+        }
+
+        Button cancelTransactionButton = findViewById(R.id.cancelTransactionButton);
+        if (cancelTransactionButton != null) {
+            cancelTransactionButton.setVisibility(View.GONE);
+        }
+    }
+
+    private void showOptionsPopupMenu() {
+        PopupMenu popup = new PopupMenu(this, findViewById(R.id.optionsButton));
+        popup.getMenuInflater().inflate(R.menu.transaction_options_menu, popup.getMenu());
+
+        popup.setOnMenuItemClickListener(item -> {
+            int itemId = item.getItemId();
+            if (itemId == R.id.menu_cancel_transaction) {
+                confirmCancelTransaction();
+                return true;
+            }
+            return false;
+        });
+
+        popup.show();
+    }
+
+    private void confirmCancelTransaction() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Cancel Transaction")
+                .setMessage("Are you sure you want to cancel this transaction?")
+                .setPositiveButton("Yes", (dialogInterface, which) -> cancelTransaction())
+                .setNegativeButton("No", null)
+                .create();
+
+        dialog.setOnShowListener(dialogInterface -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(getResources().getColor(R.color.eco_text_primary));
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(getResources().getColor(R.color.eco_text_primary));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTypeface(null, android.graphics.Typeface.BOLD);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTypeface(null, android.graphics.Typeface.BOLD);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextSize(18);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextSize(18);
+        });
+
+        dialog.show();
+    }
+
+    private void cancelTransaction() {
+        db.collection("transactions")
+                .document(transactionId)
+                .update("status", "cancelled",
+                        "cancelledAt", System.currentTimeMillis())
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this, "Transaction cancelled!", Toast.LENGTH_SHORT).show();
+                    completeTransactionButton.setVisibility(View.GONE);
+                    findViewById(R.id.optionsButton).setVisibility(View.GONE);
+
+                    db.collection("products")
+                            .document(transaction.getProductId())
+                            .update("isAvailable", true)
+                            .addOnSuccessListener(aVoid -> {
+                                Log.d("TransactionChatActivity", "Product marked as available in database");
+
+                                TransactionUtils.updateProductAvailabilityFromTransaction(transactionId, "cancelled");
+                            })
+                            .addOnFailureListener(e -> {
+                                Log.e("TransactionChatActivity", "Failed to update product availability", e);
+                            });
+
+                    String otherUserId = currentUserId.equals(transaction.getBuyerId()) ?
+                            transaction.getSellerId() : transaction.getBuyerId();
+
+                    if (receiverId == null) {
+                        receiverId = otherUserId;
+                        Log.d("TransactionChatActivity", "Updated receiverId in cancelTransaction: " + receiverId);
+                    }
+
+                    Map<String, Object> notification = new HashMap<>();
+                    notification.put("title", "Transaction Cancelled");
+                    notification.put("message", "The transaction for " + product.getTitle() + " has been cancelled");
+                    notification.put("timestamp", System.currentTimeMillis());
+                    notification.put("type", "info");
+                    notification.put("fromUserId", currentUserId);
+                    notification.put("transactionId", transactionId);
+
+                    db.collection("users")
+                            .document(otherUserId)
+                            .collection("notifications")
+                            .add(notification)
+                            .addOnSuccessListener(documentReference -> {
+                                Log.d("TransactionChatActivity", "Notification sent to other user");
+
+                                transaction.setStatus("cancelled");
+                                updateChatUIForStatus();
+
+                                String systemMessage = "Transaction has been cancelled by " +
+                                        (currentUserId.equals(transaction.getBuyerId()) ? "buyer" : "seller");
+                                sendSystemMessage(systemMessage);
+                                sendCancellationPushNotification(otherUserId, product.getTitle());
+                            })
+                            .addOnFailureListener(e -> {
+                                Log.e("TransactionChatActivity", "Failed to send notification", e);
+                            });
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Error cancelling transaction", Toast.LENGTH_SHORT).show();
+                });
+    }
+
     private void sendFCMNotification(String receiverToken, String messageText) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
@@ -520,9 +855,68 @@ public class TransactionChatActivity extends AppCompatActivity {
 
         db.collection("notifications").add(notification)
                 .addOnSuccessListener(documentReference ->
-                        Log.d("TransactionChatActivity", "✅ Notificare adăugată pentru procesare"))
+                        Log.d("TransactionChatActivity", "Notification added for processing"))
                 .addOnFailureListener(e ->
-                        Log.e("TransactionChatActivity", "❌ Eroare la salvarea notificării", e));
+                        Log.e("TransactionChatActivity", "Error saving notification", e));
+    }
+
+    private void sendSystemMessage(String messageText) {
+        String messageId = db.collection("transactions")
+                .document(transactionId)
+                .collection("messages")
+                .document()
+                .getId();
+
+        MessageModel message = new MessageModel("system", "all", messageText, System.currentTimeMillis());
+        message.setRead(true);
+
+        db.collection("transactions")
+                .document(transactionId)
+                .collection("messages")
+                .document(messageId)
+                .set(message)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d("TransactionChatActivity", "System message sent successfully");
+                })
+                .addOnFailureListener(e -> {
+                    Log.e("TransactionChatActivity", "Error sending system message", e);
+                });
+    }
+
+    private void sendCancellationPushNotification(String otherUserId, String productTitle) {
+        Map<String, Object> notification = new HashMap<>();
+        notification.put("title", "Transaction Cancelled");
+        notification.put("message", "The transaction for " + productTitle + " has been cancelled");
+        notification.put("timestamp", System.currentTimeMillis());
+        notification.put("type", "info");
+        notification.put("fromUserId", currentUserId);
+        notification.put("transactionId", transactionId);
+
+        db.collection("users")
+                .document(otherUserId)
+                .get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists() && doc.contains("fcmToken")) {
+                        String token = doc.getString("fcmToken");
+
+                        Map<String, Object> pushNotification = new HashMap<>();
+                        pushNotification.put("token", token);
+                        pushNotification.put("title", notification.get("title"));
+                        pushNotification.put("message", notification.get("message"));
+                        pushNotification.put("type", "info");
+                        pushNotification.put("transactionId", notification.get("transactionId"));
+                        pushNotification.put("timestamp", System.currentTimeMillis());
+                        pushNotification.put("processed", false);
+
+                        db.collection("notifications")
+                                .add(pushNotification)
+                                .addOnSuccessListener(ref -> {
+                                    Log.d("TransactionChatActivity", "Push notification sent to other user");
+                                })
+                                .addOnFailureListener(e -> {
+                                    Log.e("TransactionChatActivity", "Failed to send push notification", e);
+                                });
+                    }
+                });
     }
 }
-
